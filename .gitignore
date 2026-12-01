@@ -8,6 +8,7 @@
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -20,6 +21,8 @@
 *.opendb
 *.VC.db
 .vs/
+.vscode/
+.idea/
 .gradle/
 ExportedObj/
 .consulo/
