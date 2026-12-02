@@ -64,13 +64,21 @@ public class EmberIsleBootstrap : MonoBehaviour
         pi.defaultActionMap = "Player";
         player.AddComponent<SimpleIslandController>();
 
-        // Camera
-        var cam = Camera.main;
-        if (cam != null)
+        // Camera — guarantee a Main Camera that renders to Display 1
+        Camera cam = Camera.main;
+        if (cam == null)
         {
-            cam.transform.position = new Vector3(0, 10f, -8f);
-            cam.transform.LookAt(Vector3.zero);
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            cam = camGo.AddComponent<Camera>();
+            camGo.AddComponent<AudioListener>();
         }
+        cam.enabled = true;
+        cam.targetDisplay = 0; // Display 1
+        cam.clearFlags = CameraClearFlags.Skybox;
+        cam.transform.position = new Vector3(0, 12f, -10f);
+        cam.transform.LookAt(Vector3.zero);
+        cam.fieldOfView = 60f;
 
         // Manifestation altar + hidden meadow
         var altarGo = new GameObject("ManifestationAltar");
