@@ -3,6 +3,20 @@ using UnityEngine;
 /// <summary>Gray-box primitive builder.</summary>
 public static class Shapes
 {
+    static Material baseLit;
+
+    /// <summary>A new material using the render pipeline's default lit shader.</summary>
+    public static Material Lit(Color color)
+    {
+        if (baseLit == null)
+        {
+            var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            baseLit = tmp.GetComponent<Renderer>().sharedMaterial;
+            Object.DestroyImmediate(tmp);
+        }
+        return new Material(baseLit) { color = color };
+    }
+
     public static GameObject Make(PrimitiveType type, string name, Vector3 pos, Vector3 scale, Color color, bool collider = true)
     {
         var go = GameObject.CreatePrimitive(type);

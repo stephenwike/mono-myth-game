@@ -3,15 +3,21 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Three-quarter view controller. Reads Keyboard and Gamepad directly
-/// (no actions asset required), turns to face movement, keeps a party of
-/// Glimmers (Q / shoulder buttons to switch the active one), and interacts
-/// with the nearest Interactable in reach.
+/// Three-quarter view controller. Reads Keyboard and Gamepad directly.
+///   Move        WASD / left stick
+///   Interact    E / South          — nearest Interactable in reach
+///   Use tool    F / West           — active Glimmer's selected tool on the cell in front
+///   Next tool   R / D-pad right
+///   Switch      Q / shoulders      — change active Glimmer
+///   Terrain     T                  — toggle blocky / smooth terrain look
+///   Go home     Backspace / Select — return to the start (if you get stuck)
+/// Floats in water deep enough to swim.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class SimpleIslandController : MonoBehaviour
 {
     public float speed = 5f;
+    public float swimSpeedFactor = 0.6f;
     public float turnSpeed = 720f;
     public float gravity = -20f;
     public float interactRadius = 2f;
@@ -19,6 +25,8 @@ public class SimpleIslandController : MonoBehaviour
 
     /// <summary>What's in reach right now (shown by the HUD). Empty if nothing.</summary>
     public string Prompt { get; private set; } = "";
+    /// <summary>Why the current tool can't be used on the targeted cell (empty if it can).</summary>
+    public string ToolProblem { get; private set; } = "";
     public IReadOnlyList<Glimmer> Party => party;
     public Glimmer Active => party.Count > 0 ? party[activeIndex] : null;
 
@@ -27,6 +35,8 @@ public class SimpleIslandController : MonoBehaviour
     CharacterController controller;
     float verticalVelocity;
     Vector3 spawnPoint;
+    GameObject cursor;
+    Renderer cursorRenderer;
 
     static readonly Vector3[] FollowSlots =
     {
@@ -39,6 +49,9 @@ public class SimpleIslandController : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         spawnPoint = transform.position;
+        cursor = Shapes.Make(PrimitiveType.Cube, "ToolCursor", Vector3.zero, new Vector3(0.96f, 0.06f, 0.96f), Color.white, collider: false);
+        cursorRenderer = cursor.GetComponent<Renderer>();
+        cursor.SetActive(false);
     }
 
     public void AddCompanion(Glimmer g, bool makeActive)
@@ -50,8 +63,7 @@ public class SimpleIslandController : MonoBehaviour
             follow.target = transform;
             follow.offset = FollowSlots[(party.Count - 1) % FollowSlots.Length];
         }
-        if (makeActive || party.Count == 1) SetActive(party.Count - 1);
-        else SetActive(activeIndex);
+        SetActive(makeActive || party.Count == 1 ? party.Count - 1 : activeIndex);
     }
 
     void SetActive(int index)
@@ -63,10 +75,17 @@ public class SimpleIslandController : MonoBehaviour
 
     void Update()
     {
+        var grid = TerrainGrid.Instance;
+        var kb = Keyboard.current;
+        var pad = Gamepad.current;
         bool locked = FollowCamera.IsCinematic;
-        Vector2 input = locked ? Vector2.zero : ReadMove();
-        Vector3 move = new Vector3(input.x, 0f, input.y);
 
+        // --- Movement ---
+        float waterY = grid != null ? grid.WaterSurfaceY(transform.position) : float.NegativeInfinity;
+        bool swimming = transform.position.y < waterY;
+
+        Vector2 input = locked ? Vector2.zero : ReadMove(kb, pad);
+        Vector3 move = new Vector3(input.x, 0f, input.y);
         if (cameraTransform != null)
         {
             Vector3 fwd = Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up).normalized;
@@ -74,7 +93,6 @@ public class SimpleIslandController : MonoBehaviour
             move = fwd * input.y + right * input.x;
         }
         if (move.sqrMagnitude > 1f) move.Normalize();
-
         if (move.sqrMagnitude > 0.01f)
         {
             var targetRot = Quaternion.LookRotation(move, Vector3.up);
@@ -84,35 +102,110 @@ public class SimpleIslandController : MonoBehaviour
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
         verticalVelocity += gravity * Time.deltaTime;
 
-        controller.Move((move * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
+        // Buoyancy: float with feet a little under the surface, so you can step out onto a bank
+        float floatY = waterY - 0.3f;
+        if (transform.position.y < floatY)
+            verticalVelocity = Mathf.Min(4f, (floatY - transform.position.y) * 6f + 0.5f);
 
-        // Respawn if you walk off the edge
-        if (transform.position.y < -10f)
+        float s = speed * (swimming ? swimSpeedFactor : 1f);
+        controller.Move((move * s + Vector3.up * verticalVelocity) * Time.deltaTime);
+
+        bool homePressed = Pressed(kb?.backspaceKey) || (pad != null && pad.selectButton.wasPressedThisFrame);
+        if (transform.position.y < -10f || (!locked && homePressed))
+            ReturnHome();
+
+        if (locked) { Prompt = ""; ToolProblem = ""; cursor.SetActive(false); return; }
+
+        // --- Companions ---
+        if (party.Count > 1)
         {
-            controller.enabled = false;
-            transform.position = spawnPoint;
-            controller.enabled = true;
-            verticalVelocity = 0f;
+            int dir = 0;
+            if (Pressed(kb?.qKey) || (pad != null && pad.rightShoulder.wasPressedThisFrame)) dir = 1;
+            if (pad != null && pad.leftShoulder.wasPressedThisFrame) dir = -1;
+            if (dir != 0)
+            {
+                SetActive((activeIndex + dir + party.Count) % party.Count);
+                WonderHud.Toast($"{Active.glimmerName} is ready", 1.5f);
+            }
         }
 
-        if (locked) { Prompt = ""; return; }
-
-        if (party.Count > 1 && SwitchPressed(out int dir))
+        // --- Terrain look ---
+        if (grid != null && Pressed(kb?.tKey))
         {
-            SetActive((activeIndex + dir + party.Count) % party.Count);
-            WonderHud.Toast($"{Active.glimmerName} is ready", 1.5f);
+            grid.SetSmooth(!grid.Smooth);
+            WonderHud.Toast($"Terrain: {(grid.Smooth ? "Smooth" : "Blocky")}", 1.5f);
         }
 
+        // --- Interact (E) ---
         var target = FindInteractable(out string prompt, out bool canUse);
         Prompt = prompt ?? "";
-        if (target != null && canUse && InteractPressed())
+        if (target != null && canUse && (Pressed(kb?.eKey) || (pad != null && pad.buttonSouth.wasPressedThisFrame)))
             target.Interact(Active);
+
+        // --- Tools (F) ---
+        UpdateTools(grid, kb, pad);
     }
 
-    static Vector2 ReadMove()
+    void UpdateTools(TerrainGrid grid, Keyboard kb, Gamepad pad)
+    {
+        var g = Active;
+        var tool = g != null ? g.SelectedTool : null;
+        if (grid == null || tool == null) { cursor.SetActive(false); ToolProblem = ""; return; }
+
+        if (Pressed(kb?.rKey) || (pad != null && pad.dpad.right.wasPressedThisFrame))
+        {
+            g.CycleTool(1);
+            tool = g.SelectedTool;
+            WonderHud.Toast($"{g.glimmerName}: {tool.name}. {tool.description}", 2.5f);
+        }
+
+        var playerCell = grid.WorldToCell(transform.position);
+        var cell = FrontCell(grid, playerCell);
+        var ctx = new ToolContext { glimmer = g, grid = grid, cell = cell, playerCell = playerCell };
+        bool ok = tool.Check(ctx, out string reason);
+        ToolProblem = ok ? "" : reason;
+
+        // Cursor sits on the target's ground, water, or (over the Hush) at your level
+        Vector3 pos = grid.CellTop(cell);
+        if (grid.HasWater(cell)) pos.y = grid.WaterTopY(cell);
+        else if (!grid.Exists(cell)) pos.y = grid.CellTop(playerCell).y;
+        cursor.transform.position = pos + Vector3.up * 0.04f;
+        cursorRenderer.material.color = ok ? new Color(1f, 1f, 1f) : new Color(0.9f, 0.3f, 0.3f);
+        cursor.SetActive(true);
+
+        if (Pressed(kb?.fKey) || (pad != null && pad.buttonWest.wasPressedThisFrame))
+        {
+            if (ok) { tool.Apply(ctx); g.GainXP(1); }
+            else WonderHud.Toast(reason, 2.5f);
+        }
+    }
+
+    /// <summary>The nearest cell in front of the player that isn't the one they stand on.</summary>
+    Vector2Int FrontCell(TerrainGrid grid, Vector2Int playerCell)
+    {
+        Vector3 fwd = transform.forward;
+        for (float dist = 0.7f; dist <= 2f; dist += 0.1f)
+        {
+            var c = grid.WorldToCell(transform.position + fwd * dist);
+            if (c != playerCell) return c;
+        }
+        return playerCell;
+    }
+
+    void ReturnHome()
+    {
+        controller.enabled = false;
+        transform.position = spawnPoint;
+        controller.enabled = true;
+        verticalVelocity = 0f;
+        WonderHud.Toast("Back to the hearth.", 1.5f);
+    }
+
+    static bool Pressed(UnityEngine.InputSystem.Controls.KeyControl key) => key != null && key.wasPressedThisFrame;
+
+    static Vector2 ReadMove(Keyboard kb, Gamepad pad)
     {
         Vector2 v = Vector2.zero;
-        var kb = Keyboard.current;
         if (kb != null)
         {
             if (kb.wKey.isPressed || kb.upArrowKey.isPressed) v.y += 1;
@@ -120,27 +213,8 @@ public class SimpleIslandController : MonoBehaviour
             if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) v.x -= 1;
             if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) v.x += 1;
         }
-        var pad = Gamepad.current;
         if (pad != null) v += pad.leftStick.ReadValue();
         return Vector2.ClampMagnitude(v, 1f);
-    }
-
-    static bool InteractPressed()
-    {
-        var kb = Keyboard.current;
-        var pad = Gamepad.current;
-        return (kb != null && kb.eKey.wasPressedThisFrame)
-            || (pad != null && pad.buttonSouth.wasPressedThisFrame);
-    }
-
-    static bool SwitchPressed(out int dir)
-    {
-        var kb = Keyboard.current;
-        var pad = Gamepad.current;
-        dir = 1;
-        if ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame)) return true;
-        if (pad != null && pad.leftShoulder.wasPressedThisFrame) { dir = -1; return true; }
-        return false;
     }
 
     /// <summary>Nearest Interactable in reach that has something to say.</summary>

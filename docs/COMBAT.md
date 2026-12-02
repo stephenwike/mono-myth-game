@@ -1,0 +1,42 @@
+# Combat
+
+*Design direction, Dec 2026. **Supersedes the turn-based timeline in PITCH §6.5.** Living document: we'll iterate here a lot.*
+
+## Direction
+
+**Real-time party action, not turn-based.** Closer to classic real-time party JRPGs: you fight in real time, your party of Glimmers fights alongside you on its own, and the depth comes from how they work together.
+
+1. **The party fights together in real time.** You play the demigod directly. Glimmers act on their own, guided by Temperament (Bold / Steady / Careful...).
+2. **Stats change *how* a fighter behaves, not just numbers.**
+   - **Speed**: moves around the battle space faster, recovers from attacks sooner.
+   - **Wisdom**: makes smarter choices: better targets, heals before the big hit lands, sets up combos, reads enemy wind-ups.
+   - (More stats TBD; each should have a *visible behavioral* effect.)
+3. **Combos are the heart of it.** Some Glimmers/characters pair into devastating combos. Pairings improve with levels, and possibly with skill trees and resources.
+4. **Instincts stay** (PITCH §6.5): Glimmers learn behaviors from what actually happened in fights. They fit real-time even better, because they appear as emergent AI behavior you can watch. Wisdom could govern how well a Glimmer applies its Instincts.
+
+## Proposals (not yet decided)
+
+- **Combos are fusion in miniature.** PITCH §5 already pairs elements into Fusions (Ember + Loam → Magma, Rill + Gust → Squall). Battle combos could be the short, temporary version of the same pairs. Mastering a combo in battle builds toward permanent Fusion. Example first combo: **Ember + Rill → Steam Burst** (area damage + blinding cloud).
+- **Combo trigger:** Glimmers with high Wisdom start combos themselves when the setup is right; the player can also call one with a button when both partners are ready (a shared combo meter).
+- **Skill trees feed from the factory:** combo upgrades cost crafted resources, which ties Battle into Automate (PITCH §6.3).
+- **Doubts and "kindness as strategy":** if Doubts are fears rather than monsters, a "win" could mean dispelling or calming one, not killing it. That shapes the combat verbs (see open questions).
+
+## Open questions
+
+- **Where do fights happen?**
+  - *In the world* (recommended to try first): fight on the terrain you built, with no scene transition. Loam's walls, Rill's water and the land you shaped all matter tactically, so building and combat reinforce each other. Harder: camera, AI pathing on editable terrain.
+  - *Separate battle arena* (classic): easier to tune and read, but it disconnects combat from the building that's the game's strongest feeling so far.
+- Does the player only ever control the demigod, or can they swap to any party member?
+- Party size during battle: 3 Glimmers + you? Larger bench with swapping?
+- What does defeating a Doubt look like, given what Doubts *are*? (Depends on enemy design.)
+- How do stats grow: per-Glimmer stat curves, player-assigned points, skill trees, or a mix?
+
+## First prototype (proposed)
+
+A standalone combat scene: the demigod + Ember + Rill vs. a few Doubts on a small terrain plot.
+- Real-time movement and a basic attack for the player.
+- Glimmer AI with two visible stat effects: **Speed** (movement and attack rate) and **Wisdom** (target choice; heals or retreats at the right moment).
+- One combo: **Steam Burst**, triggered by the AI and by the player.
+- Debug sliders for Speed and Wisdom so the behavioral difference can be *seen* side by side.
+
+Success test: *with the same team, raising Wisdom visibly changes how the fight plays out.*

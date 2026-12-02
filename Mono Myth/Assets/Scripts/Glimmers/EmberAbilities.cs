@@ -1,16 +1,31 @@
 using UnityEngine;
 
-/// <summary>
-/// Ember field ability: burns Burnable things in a radius around the target.
-/// </summary>
-[System.Serializable]
-public class EmberBurnField : FieldAbility
-{
-    public float radius = 1.5f;
+// Ember (Fire)
+//   Lv1 Kindle   — burn brambles at the target
+//   Lv2 Wildfire — Kindle reaches a wider area
 
-    public override void Execute(Glimmer owner, Component target)
+[System.Serializable]
+public class KindleTool : GlimmerTool
+{
+    public KindleTool() { name = "Kindle"; description = "Burn away brambles."; }
+
+    static float Radius(Glimmer g) => g.level >= 2 ? 2.2f : 1.2f;
+
+    public override bool Check(ToolContext ctx, out string reason)
     {
-        Vector3 center = target.transform.position;
+        foreach (var hit in Physics.OverlapSphere(Center(ctx), Radius(ctx.glimmer)))
+            if (hit.TryGetComponent(out Burnable _)) { reason = null; return true; }
+        reason = "Nothing to burn there.";
+        return false;
+    }
+
+    public override void Apply(ToolContext ctx) => BurnAt(ctx.glimmer, Center(ctx), Radius(ctx.glimmer));
+
+    static Vector3 Center(ToolContext ctx) => ctx.grid.CellTop(ctx.cell) + Vector3.up * 0.5f;
+
+    /// <summary>Burn every Burnable within radius. Returns how many burned.</summary>
+    public static int BurnAt(Glimmer owner, Vector3 center, float radius)
+    {
         int burned = 0;
         foreach (var hit in Physics.OverlapSphere(center, radius))
         {
@@ -23,6 +38,7 @@ public class EmberBurnField : FieldAbility
         }
         if (burned > 0)
             WonderSystem.Instance?.AddWonder(3 * burned, "burned brambles");
+        return burned;
     }
 }
 

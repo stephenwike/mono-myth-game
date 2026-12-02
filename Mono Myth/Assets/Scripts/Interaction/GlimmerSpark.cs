@@ -22,7 +22,7 @@ public class GlimmerSpark : Interactable
         player.AddCompanion(glimmer, makeActive: true);
         Fx.Burst(transform.position, glimmer.color, 60);
         Fx.Chime(783.99f, 987.77f, 1174.66f);
-        WonderHud.Toast($"{glimmerName} joins you!  [Q] switches companions.", 5f);
+        WonderHud.Toast($"{glimmerName} joins you!  [Q] switches companions.  {glimmer.NextUnlockHint()}", 6f);
         Destroy(gameObject);
     }
 }

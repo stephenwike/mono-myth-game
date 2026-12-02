@@ -153,6 +153,8 @@ A seasonal, daily rhythm that gives the game warmth and a heartbeat.
 
 ### 6.5 Battle: *the Tactics layer*
 
+> **Update (Dec 2026):** combat is moving to **real-time party action with combos**. See [docs/COMBAT.md](docs/COMBAT.md). The turn-based timeline below is kept for reference; Instincts carry over.
+
 Turn-based tactical combat on a **shared action timeline**, where well-timed attacks can **delay or cancel** an enemy's incoming move. You fight with up to three Glimmers alongside you.
 
 **The twist is Instincts: Glimmers learn how to fight by fighting.**

@@ -5,6 +5,8 @@ Cozy-epic adventure / sandbox / automation / life-sim / tactical RPG hybrid.
 ## Docs
 - [PITCH.md](PITCH.md) — full design pitch
 - [docs/PLAYBOOK.md](docs/PLAYBOOK.md) — playable loops and scene scripts
+- [docs/GLIMMER_PROGRESSION.md](docs/GLIMMER_PROGRESSION.md) — Glimmer leveling, tools, and how Glimmers gate the story
+- [docs/COMBAT.md](docs/COMBAT.md) — real-time party combat direction (supersedes PITCH §6.5)
 
 ## POC
 - [poc/ember-isle.html](poc/ember-isle.html) — browser gray-box of the opening (open in any browser)
@@ -18,17 +20,18 @@ Editor version: **Unity 6000.6.11f1**, URP, new Input System.
 1. First time only: menu **Mono Myth → Create or Open Ember Isle Scene** (creates `Assets/Scenes/EmberIsle.unity` and sets it as the build scene).
 2. Press **Play**. The island is built at runtime by `EmberIsleBootstrap`, so it works in any scene, even an empty one.
 
-**Controls:** WASD / left stick to move · **E** / South button to interact · **Q** / shoulder buttons to switch Glimmer.
+**Controls:** WASD / left stick move · **E** / South interact · **F** / West use tool · **R** / D-pad right next tool · **Q** / shoulders switch Glimmer · **T** blocky/smooth terrain · **Backspace** / Select return home.
 
-**Loop:** Ember burns brambles and tends the hearth → spend 10 Wonder at the altar → the meadow unfolds → answer Rill's spark → Rill irrigates the crop plot and raises a water bridge to the islet.
+**Slice:** Ember burns brambles and tends the hearth → spend 10 Wonder at the altar → the meadow rises → answer Rill's spark → irrigate crops until Rill reaches Lv2 → flood the sealed trench and swim across → face the Doubt guarding Loam's spark → dig/heap until Loam reaches Lv2 → Outcrop across the Hush to the islet.
 
 ### Scripts (`Mono Myth/Assets/Scripts/`)
 | Folder | What's there |
 |---|---|
 | `EmberIsleBootstrap.cs` | Builds the whole gray-box level in code |
-| `Glimmers/` | `Glimmer` (three faces: Field / Hearth / Battle), per-Glimmer abilities, `GlimmerLibrary` (add new Glimmers here), follow behavior |
-| `Interaction/` | `Interactable` base + world objects (bramble, hearth, crop plot, spring, spark, bloom) |
+| `Glimmers/` | `Glimmer` (Field tools / Hearth / Battle, XP + levels), `GlimmerTool` + per-Glimmer tools, `GlimmerLibrary` (add new Glimmers here), follow behavior |
+| `Interaction/` | `Interactable` base + world objects (bramble, hearth, crop plot, spark, boss gate, story beat, bloom) |
+| `World/` | `TerrainGrid`: editable cell terrain + water, blocky/smooth meshing, Manifestation reveal |
 | `Player/` | Controller: movement, Glimmer party, interaction |
 | `Systems/` | Wonder, Manifestation altar, camera, HUD, `Fx` (procedural particles / chimes / pop-in), `Shapes` |
 
-To add a Glimmer: write its three ability classes, then add a case to `GlimmerLibrary.Create`. To add something to interact with, subclass `Interactable`.
+To add a Glimmer: write its tools (subclass `GlimmerTool`) and Hearth/Battle abilities, then add a case to `GlimmerLibrary.Create` with its XP curve. To add something to interact with, subclass `Interactable`.

@@ -1,0 +1,51 @@
+# Glimmer Progression & Story Gating
+
+*Design direction, Dec 2026. Extends PITCH §5 (Glimmers) and §6.2 (Shape).*
+
+## The rule
+
+**The story unfolds as you build your world, and Glimmers are the keys.**
+
+1. **Abilities are tools, not puzzle keys.** A Glimmer's Field abilities work *anywhere in claimed land*, not just at marked spots. Rill can raise water in any basin you've made; Loam can dig anywhere you've claimed. Puzzles are built from the same rules players use freely.
+2. **Gating happens at the Glimmer.** The next plot point is unreachable without the right friend. The terrain itself enforces this: a sealed trench, a gap in the Hush, a cliff.
+3. **You earn a Glimmer by beating what holds it.** Each new Glimmer's spark is guarded (a boss, a Doubt). Win → spark is free → new friend → the world opens further.
+4. **Glimmers grow by being used.** Using an ability earns XP; levels unlock new abilities and bigger versions of old ones (wider radius, more water, building outward/upward/downward). Abilities get short, evocative names (*Dig*, *Outcrop*, *Broad Strokes*), not "Earth Lv2".
+5. **Abilities span every system.** One Glimmer's kit covers world building (Field), automation and farming (Hearth), and combat (Battle). XP from any face levels the Glimmer.
+
+## Growth curves (gray-box values)
+
+| Glimmer | Lv1 | Lv2 | Lv3 |
+|---|---|---|---|
+| **Ember** (Fire) | *Kindle*: burn brambles | *Wildfire*: wider Kindle | |
+| **Rill** (Water) | *Well* / *Drain*: raise or lower a contained body of water (16 cells) | *Deeper Wells*: 40 cells | *Torrent*: 100 cells |
+| **Loam** (Earth) | *Dig* / *Heap*: lower or raise ground one step | *Outcrop*: build new ground out into the Hush | *Broad Strokes*: Dig/Heap shape 3×3 |
+
+XP: +1 per successful tool use, +2 per Hearth job (fueling, irrigating).
+Water is **access**. You float in it, so flooding a trench lets you swim across, and flooding a walled basin lifts you to a ledge. Water must be contained or it "spills into the Hush."
+
+## The gray-box slice
+
+```
+Ember Isle ── Ember: burn brambles, tend hearth → Wonder
+   │  Manifest (10 Wonder): the meadow rises out of the Hush
+Verdant Meadow ── Rill's spark. Irrigating crops levels Rill to Lv2
+   │  sealed 2 m trench (26 cells): too big for Lv1 Rill; Lv2 floods it, swim across
+Annex ── a Doubt guards Loam's spark   ← boss → Glimmer gate
+   │  4-cell gap in the Hush: Loam Lv2 Outcrop builds across
+Islet ── Wonder bloom + the next story beat
+```
+
+## World model (terrain)
+
+- Grid of 1 m cells, each with an integer ground level (0.5 m steps) and an optional water level.
+- One level is a step you can walk up; two or more is a wall.
+- **Regions** are revealed by Manifestation (the land rises in a wave). **Claim** is where you may build. A Manifestation can claim more than it reveals (e.g. the Hush gap), leaving room to build into.
+- **Look: open question.** The same data renders *blocky* (Minecraft-like columns) or *smooth* (gentle slopes between adjacent levels, cliffs kept). Toggle with **T** in play. PITCH §6.2 currently says "smooth finish, not cubes".
+
+## Open questions
+
+- Final terrain look: blocky, smooth, or smooth with visible grid accents?
+- Does a level-up ever *require* grinding, or should story beats always naturally provide enough XP? (The slice requires 2 irrigations before the trench.)
+- Boss fights: timeline battles (PITCH §6.5) are not built; `BossGate` is an instant-win placeholder.
+- Can Glimmer abilities ever *un-claim* or damage the world (e.g. Drain a lake a town depends on)?
+- Tunnels/overhangs (Loam's "tunnel" in PITCH) need true 3D voxels; the current grid is height-per-cell.
