@@ -76,6 +76,12 @@ public class FarmPlot : Interactable
     public void Claim(Worker w) { claimedBy = w; claimedAt = Time.time; }
     public void Unclaim() => claimedBy = null;
 
+    public void RestoreState(PlotState s)
+    {
+        Planted = s.planted; Ripe = s.ripe; Wilted = s.wilted; HandTended = s.handTended;
+        Growth = s.growth; WaterLeft = s.waterLeft; DryDays = s.dryDays;
+    }
+
     // ------------------------------------------------------------ actions
 
     public bool Plant(bool byHand)

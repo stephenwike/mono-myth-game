@@ -61,6 +61,12 @@ public class Smelter : Station
         return fit;
     }
 
+    public void RestoreContents(int stone, int warmstone)
+    {
+        Stone = Mathf.Clamp(stone, 0, Capacity);
+        Warmstone = Mathf.Max(0, warmstone);
+    }
+
     public int TakeWarmstone()
     {
         int n = Warmstone;

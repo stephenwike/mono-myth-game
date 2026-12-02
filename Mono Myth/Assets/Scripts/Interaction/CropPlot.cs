@@ -4,7 +4,7 @@ using UnityEngine;
 /// A plot a water Glimmer irrigates. It then grows on its own; harvest for Wonder.
 /// Dry → (Rill irrigates) → Growing → Ripe → (harvest) → Dry.
 /// </summary>
-public class CropPlot : Interactable
+public class CropPlot : Interactable, ISaveState
 {
     public float growSeconds = 6f;
     public int harvestWonder = 4;
@@ -28,6 +28,15 @@ public class CropPlot : Interactable
         cropRenderer = crop.GetComponent<Renderer>();
         crop.gameObject.SetActive(false);
         if (soil != null) soil.material.color = DrySoil;
+    }
+
+    public string CaptureState() => ((int)state).ToString();
+
+    public void RestoreState(string s)
+    {
+        if (!int.TryParse(s, out int v) || v == 0) return;
+        Irrigate();
+        if (v == 2) growStart = Time.time - growSeconds; // ripens on the next frame
     }
 
     public void Irrigate()

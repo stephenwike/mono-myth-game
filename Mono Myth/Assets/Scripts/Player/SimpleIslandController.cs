@@ -72,6 +72,22 @@ public class SimpleIslandController : MonoBehaviour
         SetActive(makeActive || party.Count == 1 ? party.Count - 1 : activeIndex);
     }
 
+    public void SetActiveIndex(int index)
+    {
+        if (party.Count > 0) SetActive(Mathf.Clamp(index, 0, party.Count - 1));
+    }
+
+    /// <summary>Move the player (loading a save). The spawn point (Backspace) stays where it was.</summary>
+    public void Teleport(Vector3 position, float yaw)
+    {
+        controller.enabled = false;
+        transform.SetPositionAndRotation(position + Vector3.up * 0.05f, Quaternion.Euler(0f, yaw, 0f));
+        controller.enabled = true;
+        verticalVelocity = 0f;
+        var cam = cameraTransform != null ? cameraTransform.GetComponent<FollowCamera>() : null;
+        if (cam != null) cam.SnapToTarget();
+    }
+
     void SetActive(int index)
     {
         activeIndex = index;

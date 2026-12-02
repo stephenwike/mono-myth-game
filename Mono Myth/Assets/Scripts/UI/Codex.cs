@@ -44,6 +44,16 @@ public static class Codex
         }
     }
 
+    /// <summary>Loading a save: set what's been found and read, without notifications.</summary>
+    public static void Restore(List<string> unlocked, List<string> seen)
+    {
+        foreach (var e in All)
+        {
+            e.unlocked = unlocked.Contains(e.id) || e.unlocked;
+            e.seen = seen.Contains(e.id);
+        }
+    }
+
     public static int UnseenCount
     {
         get { int n = 0; foreach (var e in All) if (e.unlocked && !e.seen) n++; return n; }

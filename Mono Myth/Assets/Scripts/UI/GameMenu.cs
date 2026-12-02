@@ -13,20 +13,25 @@ using UnityEngine.InputSystem;
 ///             kindled Glimmers: trait, stats, job, energy
 ///   Inventory resources with where they come from and what they're for (hover)
 ///   Codex     everything you've met, by category; new entries are marked
-///   Options   UI size, terrain look, which HUD pieces to show
+///   Saves     autosave + 3 slots: save, load, delete (thumbnails, play time)
+///   Options   UI size, terrain look, which HUD pieces to show (kept between sessions)
 /// </summary>
 public class GameMenu : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
 
-    enum Page { Journal, Map, Party, Inventory, Codex, Options }
-    static readonly string[] PageNames = { "Journal", "Map", "Party", "Inventory", "Codex", "Options" };
+    enum Page { Journal, Map, Party, Inventory, Codex, Saves, Options }
+    static readonly string[] PageNames = { "Journal", "Map", "Party", "Inventory", "Codex", "Saves", "Options" };
 
     Page page = Page.Journal;
     float savedTimeScale = 1f;
     int selected;          // list selection on the current page
     string codexCategory = Codex.Categories[0];
     Vector2 scroll, scroll2;
+    string confirmKey;     // "load:2", "delete:1"... a second click within a few seconds confirms
+    float confirmUntil;
+
+    void Awake() => Settings.Load();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => IsOpen = false;
@@ -48,6 +53,9 @@ public class GameMenu : MonoBehaviour
         bool toggle = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame);
         bool closePad = IsOpen && pad != null && pad.buttonEast.wasPressedThisFrame;
         if (toggle || closePad) { SetOpen(!IsOpen); return; }
+
+        if (kb != null && kb.f6Key.wasPressedThisFrame && SaveSystem.Instance != null)
+            SaveSystem.Instance.Save("auto");
 
         if (kb != null)
         {
@@ -137,11 +145,16 @@ public class GameMenu : MonoBehaviour
             case Page.Party: DrawParty(content); break;
             case Page.Inventory: DrawInventory(content); break;
             case Page.Codex: DrawCodex(content); break;
-            case Page.Options: DrawOptions(content); break;
+            case Page.Saves: DrawSaves(content); break;
+            case Page.Options:
+                GUI.changed = false;
+                DrawOptions(content);
+                if (GUI.changed) Settings.Save();
+                break;
         }
 
         GUI.Label(new Rect(book.x, book.yMax - 30, bw, 24),
-            "<color=#BBBBBB>Q / E or LB / RB turn pages · W / S pick · Esc close · J Journal · M Map · P Party · I Inventory</color>",
+            "<color=#BBBBBB>Q / E or LB / RB turn pages · W / S pick · Esc close · J Journal · M Map · P Party · I Inventory · F6 quick save</color>",
             UiKit.Text(13, anchor: TextAnchor.MiddleCenter));
 
         UiKit.DrawTooltip(size);
@@ -567,9 +580,75 @@ public class GameMenu : MonoBehaviour
         NavHud.ShowWorldMarkers = Toggle(ref y, r, NavHud.ShowWorldMarkers, "Quest markers in the world", "A marker over your goal, or an arrow at the screen edge.");
         WonderHud.ShowPickups = Toggle(ref y, r, WonderHud.ShowPickups, "Pickup notes", "\"+3 Fiber\" and friends, bottom left.");
 
-        y += 10;
-        Heading(new Rect(r.x, y, r.width, 28), "Saving"); y += 34;
-        GUI.Label(new Rect(r.x, y, r.width, 44), "<color=#BBBBBB><i>Save slots and autosave are designed (docs/UI_AND_NAVIGATION.md) and come in the next pass.</i></color>", UiKit.Text(14, wrap: true));
+    }
+
+    // ------------------------------------------------------------ Saves
+
+    void DrawSaves(Rect r)
+    {
+        var saves = SaveSystem.Instance;
+        bool allowed = saves != null && saves.SavingAllowed;
+        GUI.Label(new Rect(r.x, r.y, r.width, 22), allowed
+            ? "<color=#BBBBBB><i>Autosaves at dawn, after a Manifestation, after each quest step, and when you quit.</i></color>"
+            : "<color=#FF9A8A><i>Saving isn't available in this scene (you can still load).</i></color>", UiKit.Text(14));
+
+        float y = r.y + 30;
+        float rowH = Mathf.Min(110f, (r.height - 30) / SaveSystem.Slots.Length - 8);
+        foreach (var slot in SaveSystem.Slots)
+        {
+            var info = SaveSystem.Info(slot);
+            var row = new Rect(r.x, y, r.width, rowH);
+            UiKit.Fill(row, new Color(1f, 1f, 1f, 0.05f));
+
+            var thumb = new Rect(row.x + 8, row.y + 8, (rowH - 16) * 16f / 9f, rowH - 16);
+            UiKit.Fill(thumb, new Color(0f, 0f, 0f, 0.4f));
+            if (info.thumbnail != null) GUI.DrawTexture(thumb, info.thumbnail, ScaleMode.ScaleAndCrop);
+            UiKit.Outline(thumb, new Color(1f, 1f, 1f, 0.15f));
+
+            float tx = thumb.xMax + 14, tw = row.width - (tx - row.x) - 250;
+            string name = slot == "auto" ? "Autosave" : $"Slot {slot}";
+            GUI.Label(new Rect(tx, row.y + 8, tw, 24), UiKit.Tint(name, UiKit.Gold), UiKit.Text(17, bold: true));
+            if (info.exists)
+            {
+                GUI.Label(new Rect(tx, row.y + 32, tw, 40), info.title, UiKit.Text(15, wrap: true));
+                GUI.Label(new Rect(tx, row.yMax - 26, tw, 22),
+                    $"<color=#BBBBBB>{info.sceneName} · {info.savedAt} · played {SaveSystem.FormatTime(info.playSeconds)}</color>", UiKit.Text(13));
+            }
+            else GUI.Label(new Rect(tx, row.y + 34, tw, 22), "<color=#888888><i>Empty</i></color>", UiKit.Text(15));
+
+            // Buttons
+            float bx = row.xMax - 240, by = row.y + rowH / 2f - 14;
+            if (slot != "auto" && allowed && SaveButton(new Rect(bx, by, 74, 28), "Save", "save:" + slot, info.exists))
+                saves.Save(slot);
+            if (info.exists && SaveButton(new Rect(bx + 80, by, 74, 28), "Load", "load:" + slot, true))
+            {
+                SetOpen(false);
+                saves.Load(slot);
+            }
+            if (info.exists && SaveButton(new Rect(bx + 160, by, 74, 28), "Delete", "delete:" + slot, true))
+                SaveSystem.Delete(slot);
+
+            y += rowH + 8;
+        }
+    }
+
+    /// <summary>A button that asks for a second click when `confirm` is set. True when it should act.</summary>
+    bool SaveButton(Rect r, string label, string key, bool confirm)
+    {
+        bool armed = confirm && confirmKey == key && Time.unscaledTime < confirmUntil;
+        string text = armed ? "Sure?" : label;
+        UiKit.Fill(r, armed ? new Color(UiKit.Gold.r, UiKit.Gold.g, UiKit.Gold.b, 0.35f) : new Color(1f, 1f, 1f, 0.1f));
+        UiKit.Outline(r, new Color(1f, 1f, 1f, 0.3f));
+        GUI.Label(r, text, UiKit.Text(14, anchor: TextAnchor.MiddleCenter));
+        if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) return false;
+        if (confirm && !armed)
+        {
+            confirmKey = key;
+            confirmUntil = Time.unscaledTime + 3f;
+            return false;
+        }
+        confirmKey = null;
+        return true;
     }
 
     static bool Toggle(ref float y, Rect r, bool value, string label, string tip)

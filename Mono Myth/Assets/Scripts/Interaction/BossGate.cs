@@ -7,7 +7,7 @@ using UnityEngine;
 /// PLACEHOLDER: battle isn't built yet, so facing it is an instant win.
 /// Replace Interact() with "start timeline battle → on victory, Release()".
 /// </summary>
-public class BossGate : Interactable
+public class BossGate : Interactable, ISaveState
 {
     public string bossName = "Doubt";
     public GameObject reward; // inactive until released
@@ -15,6 +15,13 @@ public class BossGate : Interactable
     bool defeated;
 
     void Start() => MapMarker.Add(gameObject, MarkerKind.Doubt, $"The {bossName}");
+
+    public string CaptureState() => defeated ? "defeated" : "";
+
+    public void RestoreState(string state)
+    {
+        if (state == "defeated") Destroy(gameObject); // its reward's own saved state decides whether it shows
+    }
 
     public override string GetPrompt(Glimmer active, out bool canUse)
     {

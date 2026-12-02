@@ -242,6 +242,40 @@ public class TerrainGrid : MonoBehaviour
         return false;
     }
 
+    // -------------------------------------------------------------------- saves
+
+    public TerrainState CaptureState()
+    {
+        var s = new TerrainState { width = w, depth = d, smooth = Smooth };
+        s.height = new int[w * d]; s.water = new int[w * d]; s.region = new int[w * d]; s.claim = new int[w * d];
+        for (int j = 0; j < d; j++)
+            for (int i = 0; i < w; i++)
+            {
+                int k = j * w + i;
+                s.height[k] = height[i, j]; s.water[k] = water[i, j]; s.region[k] = region[i, j]; s.claim[k] = claimRegion[i, j];
+            }
+        s.revealed = new int[revealed.Count];
+        revealed.CopyTo(s.revealed);
+        return s;
+    }
+
+    public void RestoreState(TerrainState s)
+    {
+        if (s == null || s.width != w || s.depth != d || s.height == null) { Debug.LogWarning("Saved terrain doesn't fit this level; keeping the level's own."); return; }
+        for (int j = 0; j < d; j++)
+            for (int i = 0; i < w; i++)
+            {
+                int k = j * w + i;
+                height[i, j] = s.height[k]; water[i, j] = s.water[k]; region[i, j] = s.region[k]; claimRegion[i, j] = s.claim[k];
+                rise[i, j] = 1f;
+            }
+        revealed.Clear();
+        foreach (var r in s.revealed) revealed.Add(r);
+        unfolding.Clear();
+        Smooth = s.smooth;
+        meshDirty = colliderDirty = true;
+    }
+
     // ------------------------------------------------------------------- edits
 
     public void SetLevel(Vector2Int c, int level)

@@ -15,6 +15,8 @@ public class CombatSandbox : LevelBootstrap
     const int G = 4;
     TerrainGrid grid;
 
+    public override bool AllowSaving => false; // never save mid-battle
+
     protected override void Build()
     {
         var systems = GameSetup.CreateSystems();

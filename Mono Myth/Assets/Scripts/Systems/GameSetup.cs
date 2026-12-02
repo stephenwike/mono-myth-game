@@ -19,6 +19,7 @@ public static class GameSetup
         systems.AddComponent<QuestLog>();
         systems.AddComponent<NavHud>();
         systems.AddComponent<GameMenu>();
+        systems.AddComponent<SaveSystem>();
         Codex.Unlock("wonder");
         Codex.Unlock("place.hush");
         return systems;

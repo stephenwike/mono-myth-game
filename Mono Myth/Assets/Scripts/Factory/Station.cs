@@ -82,11 +82,12 @@ public abstract class Station : Interactable
         else if (workers.Count > 0) Release(workers[workers.Count - 1]);
     }
 
-    public void Assign(Worker w)
+    public void Assign(Worker w, bool quiet = false)
     {
         if (w.Job != null) w.Job.Release(w);
         workers.Add(w);
-        w.SetJob(this);
+        w.SetJob(this, quiet);
+        if (quiet) return;
         Codex.Unlock("jobs");
         Fx.Burst(w.transform.position, w.color, 15);
         Fx.Chime(0.08f, 0.3f, 523.25f, 659.25f);

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>A one-shot story moment: a line of text and a chime. Placeholder for dialogue/cutscenes.</summary>
-public class StoryBeat : Interactable
+public class StoryBeat : Interactable, ISaveState
 {
     public string verb = "Listen";
     [TextArea] public string message;
@@ -9,6 +9,15 @@ public class StoryBeat : Interactable
     public bool Heard => heard;
 
     void Start() => MapMarker.Add(gameObject, MarkerKind.Story, verb);
+
+    public string CaptureState() => heard ? "heard" : "";
+
+    public void RestoreState(string state)
+    {
+        if (state != "heard") return;
+        heard = true;
+        if (TryGetComponent(out MapMarker marker)) Destroy(marker);
+    }
 
     public override string GetPrompt(Glimmer active, out bool canUse)
     {

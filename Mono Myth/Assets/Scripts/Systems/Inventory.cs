@@ -52,6 +52,14 @@ public class Inventory : MonoBehaviour
         Added?.Invoke(id, amount);
     }
 
+    /// <summary>Replace everything (loading a save). No pickup notes.</summary>
+    public void RestoreAll(List<ResCount> items)
+    {
+        counts.Clear();
+        order.Clear();
+        foreach (var r in items) { counts[r.id] = r.count; order.Add(r.id); }
+    }
+
     public bool TrySpend(string id, int amount)
     {
         if (Count(id) < amount) return false;

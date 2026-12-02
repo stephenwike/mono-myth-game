@@ -68,6 +68,12 @@ public class DayClock : MonoBehaviour
         }
     }
 
+    public void Restore(int day, float time)
+    {
+        Day = Mathf.Max(1, day);
+        timeOfDay = Mathf.Repeat(time, 1f);
+    }
+
     void Update()
     {
         timeOfDay += Time.deltaTime / dayLength;

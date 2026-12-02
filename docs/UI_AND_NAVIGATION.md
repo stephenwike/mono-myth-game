@@ -44,14 +44,20 @@
 
 Debug keys moved to F-keys so letters are free for the Mythbook: **F2** materials, **F3** +10 Wonder (factory), **F5** reset.
 
-## Next: saving
+## Saving (built)
 
-Saves touch every system, so they're their own pass.
+| Piece | Behavior |
+|---|---|
+| **Slots** | Autosave + 3 manual slots, JSON + PNG thumbnail in `Application.persistentDataPath/saves`. Title = day + tracked quest step ("Day 3 · Hands to Spare: Build a den"); also scene, date, play time |
+| **Autosave** | At dawn, after a Manifestation, after each quest step, and on quit. At most every 20 s, never during a cinematic or right after loading. **F6** quick-saves to the autosave slot |
+| **Saves page** (Mythbook) | Thumbnail, title, details; Save / Load / Delete (Load, Delete and overwriting ask for a second click) |
+| **Loading** | Reloads the save's scene (its bootstrap rebuilds the level), then lays the saved state over it behind a short "Remembering…" fade |
+| **What's saved** | Terrain (levels, water, regions, domain, look), inventory, Wonder, party (levels, XP, Bond, tool, active), player position, day + time, level objects, built stations / plots / dens, kindled Glimmers (name, trait, stats, energy, job), Smelter contents, quest steps, tracked quest, waypoint, Codex (found + read), factory stats |
+| **Level objects** | Anything interactable that existed when the level was built is matched by type + starting position: the save records whether it's still there, whether it's active, and its own state (`ISaveState`: altar manifested, story heard, crop growing, boss defeated) |
+| **Opt-out** | A level can refuse saving (`LevelBootstrap.AllowSaving`); the combat prototype does (never save mid-battle). Loading still works there |
+| **Options** | Not in saves: kept in PlayerPrefs between sessions |
 
-- **3 manual slots + 1 autosave.** Autosave at dawn, after a Manifestation, after a quest step, and on quit. Never mid-battle.
-- **What's saved:** terrain (levels, water, revealed regions, domain), inventory, Wonder, party (levels, XP, Bond, Instincts), kindled Glimmers (name, trait, stats, job), stations and plots, quest progress, Codex, waypoint, time of day, player position, options.
-- **How:** an `ISaveable` interface (Capture/Restore to JSON) on each system; a `SaveSystem` writes `Application.persistentDataPath/save_N.json` with a screenshot thumbnail, play time, and the quest step as the slot's title ("Day 3 · Hands to Spare: Build a den").
-- **Mythbook "Saves" page:** slots with thumbnails, Load (with confirm), Save, Delete.
+Not saved yet: a worker's in-progress errand (it starts fresh), crop timers in the old slice crop plot (a growing crop restarts its growth), Instincts (not built). Saves are tied to the level's layout: if a level's code changes where things start, old saves of that level lose those objects' state.
 
 ## Later ideas (not decided)
 

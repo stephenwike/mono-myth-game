@@ -7,7 +7,7 @@ using UnityEngine;
 /// region's objects pop up as the wave reaches them, each with a rising music-box note,
 /// while the camera pulls back. Revealing a region also claims it for building.
 /// </summary>
-public class ManifestationAltar : Interactable
+public class ManifestationAltar : Interactable, ISaveState
 {
     public int wonderCost = 15;
     public int regionId = 1;
@@ -21,6 +21,17 @@ public class ManifestationAltar : Interactable
     public string codexPlace = "place.meadow";
 
     void Start() => MapMarker.Add(gameObject, MarkerKind.Altar, "Manifestation altar");
+
+    public string CaptureState() => manifested ? "manifested" : "";
+
+    /// <summary>Loading a save: the land is already restored; just bring its objects back, no show.</summary>
+    public void RestoreState(string state)
+    {
+        if (state != "manifested" || manifested) return;
+        manifested = true;
+        if (TryGetComponent(out MapMarker marker)) Destroy(marker);
+        if (regionObjects != null) regionObjects.SetActive(true);
+    }
 
     public override string GetPrompt(Glimmer active, out bool canUse)
     {
@@ -85,6 +96,7 @@ public class ManifestationAltar : Interactable
         Fx.Chime(0.14f, 0.7f, 523.25f, 659.25f, 783.99f, 1046.5f, 1318.5f);
         WonderHud.Toast("The world unfolds… something sparks in the new meadow.", 4f);
         if (!string.IsNullOrEmpty(codexPlace)) Codex.Unlock(codexPlace);
+        SaveSystem.Instance?.RequestAutosave();
     }
 
     float Dist(Transform t)

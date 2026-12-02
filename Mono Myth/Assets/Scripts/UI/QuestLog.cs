@@ -64,6 +64,19 @@ public class QuestLog : MonoBehaviour
 
     public void Track(Quest q) => Tracked = q;
 
+    /// <summary>Loading a save: put each quest back on its step, quietly.</summary>
+    public void Restore(List<QuestState> states, string trackedId)
+    {
+        foreach (var st in states)
+            foreach (var q in quests)
+            {
+                if (q.id != st.id) continue;
+                q.current = Mathf.Clamp(st.current, 0, q.steps.Count);
+                for (int i = 0; i < q.steps.Count; i++) q.steps[i].complete = i < q.current;
+            }
+        foreach (var q in quests) if (q.id == trackedId) Tracked = q;
+    }
+
     public Vector3? TrackedTarget => Tracked?.Current?.target?.Invoke();
 
     void Update()
@@ -74,6 +87,7 @@ public class QuestLog : MonoBehaviour
             {
                 q.Current.complete = true;
                 q.current++;
+                SaveSystem.Instance?.RequestAutosave();
                 if (q.Complete)
                 {
                     WonderHud.Toast($"Quest complete: {q.title}", 4f);

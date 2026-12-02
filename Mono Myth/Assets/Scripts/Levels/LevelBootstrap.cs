@@ -25,7 +25,11 @@ public abstract class LevelBootstrap : MonoBehaviour
         if (built) { Destroy(gameObject); return; }
         built = true;
         Build();
+        SaveSystem.OnLevelBuilt(this);
     }
+
+    /// <summary>Can this level be saved? (The combat prototype opts out.)</summary>
+    public virtual bool AllowSaving => true;
 
     /// <summary>Allow a fresh build after the scene reloads (sandbox reset).</summary>
     public static void AllowRebuild() => built = false;

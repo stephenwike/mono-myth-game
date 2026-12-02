@@ -97,6 +97,20 @@ public class Worker : MonoBehaviour
         return w;
     }
 
+    /// <summary>Recreate a known Glimmer (loading a save).</summary>
+    public static Worker Create(string kind, Element element, Color color, string name, Trait trait, int speed, int wisdom, Vector3 at)
+    {
+        var go = Shapes.Make(PrimitiveType.Sphere, name, at, Vector3.one * 0.28f, color, collider: false);
+        var light = go.AddComponent<Light>();
+        light.color = color;
+        light.range = 2.5f;
+        light.intensity = 1.2f;
+        var w = go.AddComponent<Worker>();
+        w.kind = kind; w.element = element; w.color = color; w.workerName = name;
+        w.trait = trait; w.speed = speed; w.wisdom = wisdom;
+        return w;
+    }
+
     static string PickName(Element e)
     {
         var pool = Names.TryGetValue(e, out var n) ? n : new[] { "Glim" };
@@ -117,7 +131,7 @@ public class Worker : MonoBehaviour
 
     void Start()
     {
-        home = transform.position;
+        if (Job == null) home = transform.position;
         wanderGoal = home;
         nextSing = Time.time + Random.Range(8f, 20f);
         nextCuriosity = Time.time + Random.Range(15f, 30f);
@@ -132,12 +146,12 @@ public class Worker : MonoBehaviour
     }
 
     /// <summary>Called by Station.Assign / Release. Drops whatever it was doing.</summary>
-    public void SetJob(Station station)
+    public void SetJob(Station station, bool quiet = false)
     {
         Job = station;
         ClearPlan();
         if (station != null) home = station.transform.position;
-        WonderHud.Toast(station != null
+        if (!quiet) WonderHud.Toast(station != null
             ? $"{workerName} ({TraitText(trait)}) takes the {station.stationName}."
             : $"{workerName} is free again.", 2.5f);
     }
@@ -414,4 +428,12 @@ public static class FactoryStats
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     public static void Reset() => planted = watered = harvested = heirlooms = smelted = kindled = songs = 0;
+
+    public static int[] Capture() => new[] { planted, watered, harvested, heirlooms, smelted, kindled, songs };
+
+    public static void Restore(int[] a)
+    {
+        if (a == null || a.Length < 7) return;
+        planted = a[0]; watered = a[1]; harvested = a[2]; heirlooms = a[3]; smelted = a[4]; kindled = a[5]; songs = a[6];
+    }
 }
