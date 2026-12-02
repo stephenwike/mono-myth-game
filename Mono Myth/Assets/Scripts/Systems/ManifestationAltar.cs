@@ -16,6 +16,11 @@ public class ManifestationAltar : Interactable
     public float unfoldSpeed = 9f; // meters per second the wave travels
 
     bool manifested;
+    public bool Manifested => manifested;
+    [Tooltip("Codex entry unlocked when the region has risen (optional).")]
+    public string codexPlace = "place.meadow";
+
+    void Start() => MapMarker.Add(gameObject, MarkerKind.Altar, "Manifestation altar");
 
     public override string GetPrompt(Glimmer active, out bool canUse)
     {
@@ -36,6 +41,9 @@ public class ManifestationAltar : Interactable
             return;
         }
         manifested = true;
+        if (TryGetComponent(out MapMarker marker)) Destroy(marker);
+        Codex.Unlock("manifestation");
+        Codex.Unlock("domain");
         StartCoroutine(Unfold());
     }
 
@@ -76,6 +84,7 @@ public class ManifestationAltar : Interactable
         yield return new WaitForSeconds(landSeconds + 0.5f);
         Fx.Chime(0.14f, 0.7f, 523.25f, 659.25f, 783.99f, 1046.5f, 1318.5f);
         WonderHud.Toast("The world unfolds… something sparks in the new meadow.", 4f);
+        if (!string.IsNullOrEmpty(codexPlace)) Codex.Unlock(codexPlace);
     }
 
     float Dist(Transform t)

@@ -20,6 +20,10 @@ public class EmberIsleBootstrap : LevelBootstrap
     static readonly Color Water = GameSetup.Water;
 
     TerrainGrid grid;
+    // Kept for the quest's targets
+    readonly System.Collections.Generic.List<GameObject> brambles = new System.Collections.Generic.List<GameObject>();
+    GameObject rillSpark, cropPlot, doubt, farSpark;
+    StoryBeat story;
 
     protected override void Build()
     {
@@ -33,12 +37,16 @@ public class EmberIsleBootstrap : LevelBootstrap
         var region = BuildMeadowRegion(out var loamSpark);
 
         // ================= Island objects =================
-        Place(Shapes.Make(PrimitiveType.Cylinder, "Hearth", Vector3.zero, new Vector3(1.5f, 0.3f, 1.5f), new Color(0.5f, 0.3f, 0.2f)), 0f, 0f, 0.3f)
-            .AddComponent<Hearth>();
+        var hearth = Place(Shapes.Make(PrimitiveType.Cylinder, "Hearth", Vector3.zero, new Vector3(1.5f, 0.3f, 1.5f), new Color(0.5f, 0.3f, 0.2f)), 0f, 0f, 0.3f);
+        hearth.AddComponent<Hearth>();
 
         for (int i = 0; i < 5; i++)
-            Place(Shapes.Make(PrimitiveType.Sphere, "Bramble", Vector3.zero, Vector3.one * 0.8f, new Color(0.25f, 0.35f, 0.15f)),
-                -5f + i * 1.5f, -5f + (i % 2) * 0.8f, 0.35f).AddComponent<Burnable>();
+        {
+            var b = Place(Shapes.Make(PrimitiveType.Sphere, "Bramble", Vector3.zero, Vector3.one * 0.8f, new Color(0.25f, 0.35f, 0.15f)),
+                -5f + i * 1.5f, -5f + (i % 2) * 0.8f, 0.35f);
+            b.AddComponent<Burnable>();
+            brambles.Add(b);
+        }
 
         var altar = Place(Shapes.Make(PrimitiveType.Cube, "ManifestationAltar", Vector3.zero, new Vector3(1.2f, 1f, 1.2f), new Color(0.75f, 0.7f, 0.9f)), 4f, 6f, 0.5f)
             .AddComponent<ManifestationAltar>();
@@ -50,6 +58,36 @@ public class EmberIsleBootstrap : LevelBootstrap
         var player = GameSetup.CreatePlayer(grid, cam, 0f, -3f);
         GameSetup.AddGlimmer(player, "Ember", makeActive: true);
         cam.GetComponent<FollowCamera>().showcasePullBack = 3f;
+        Codex.Unlock("place.ember-isle");
+
+        // ================= Quest =================
+        bool Has(string name) => player.Party.Count > 0 && System.Linq.Enumerable.Any(player.Party, g => g.glimmerName == name);
+        int LevelOf(string name) { foreach (var g in player.Party) if (g.glimmerName == name) return g.level; return 0; }
+        float PlayerZ() => player.transform.position.z;
+
+        var q = new Quest
+        {
+            id = "slice.first-light", title = "First Light",
+            summary = "You woke on a cold island in the Hush with one small spark for company. Make it warm. Make it bigger.",
+        };
+        q.Step("Burn back the brambles", () => brambles.TrueForAll(b => b == null || !b.activeInHierarchy),
+                () => { foreach (var b in brambles) if (b != null && b.activeInHierarchy) return b.transform.position; return null; },
+                "Ember's Kindle: face a bramble and press [F], or [E] right next to it.")
+         .Step("Gather 10 Wonder", () => (WonderSystem.Instance != null && WonderSystem.Instance.currentWonder >= 10) || altar.Manifested,
+                Quest.At(hearth), "Tend the hearth with Ember ([E]). Burning brambles makes Wonder too.")
+         .Step("Manifest the land at the altar", () => altar.Manifested, Quest.At(altar), "[E] at the altar spends 10 Wonder.")
+         .Step("Answer the spark in the meadow", () => Has("Rill"), Quest.At(rillSpark), "Something is waiting in the new land.")
+         .Step("Water the crops with Rill until she reaches Lv2", () => LevelOf("Rill") >= 2, Quest.At(cropPlot),
+                "Rill active ([Q]), [E] on the crop plot; harvest when it's ripe. Using her Well and Drain counts too.")
+         .Step("Flood the trench and swim across", () => PlayerZ() > 29.5f, Quest.At(0.5f, 27.5f),
+                "Rill's Well [F] at the trench. At Lv2 she can hold enough water to fill it. Then swim.")
+         .Step("Face the Doubt guarding the far spark", () => Has("Loam"),
+                () => doubt != null && doubt.activeInHierarchy ? doubt.transform.position : (loamSpark != null && loamSpark.activeInHierarchy ? loamSpark.transform.position : (Vector3?)null),
+                "Face it, then answer the spark it was hiding.")
+         .Step("Grow Loam to Lv2, then Outcrop across the Hush", () => PlayerZ() > 36.5f, Quest.At(0.5f, 36f),
+                "Dig and Heap to level Loam up. Outcrop builds new ground out into your domain over the Hush.")
+         .Step("Listen to the far spark", () => story != null && story.Heard, Quest.At(farSpark), "On the islet.");
+        QuestLog.Instance.Add(q);
 
         Debug.Log("Ember Isle ready. WASD move · E interact · F use tool · R next tool · Q switch Glimmer · T terrain look.");
     }
@@ -98,13 +136,13 @@ public class EmberIsleBootstrap : LevelBootstrap
         }
 
         // Rill's spark: the "distant spark" from the playbook
-        var rill = Place(Shapes.Make(PrimitiveType.Sphere, "RillSpark", Vector3.zero, Vector3.one * 0.35f, Water), 2.5f, 21f, 1.3f);
+        var rill = rillSpark = Place(Shapes.Make(PrimitiveType.Sphere, "RillSpark", Vector3.zero, Vector3.one * 0.35f, Water), 2.5f, 21f, 1.3f);
         AddGlow(rill, Water);
         rill.AddComponent<GlimmerSpark>().glimmerName = "Rill";
         Add(rill);
 
-        Add(Place(Shapes.Make(PrimitiveType.Cube, "CropPlot", Vector3.zero, new Vector3(2f, 0.1f, 2f), Color.white), -3f, 20f, 0.05f))
-            .AddComponent<CropPlot>();
+        cropPlot = Add(Place(Shapes.Make(PrimitiveType.Cube, "CropPlot", Vector3.zero, new Vector3(2f, 0.1f, 2f), Color.white), -3f, 20f, 0.05f));
+        cropPlot.AddComponent<CropPlot>();
 
         // Annex: a Doubt guards Loam's spark
         loamSpark = Place(Shapes.Make(PrimitiveType.Sphere, "LoamSpark", Vector3.zero, Vector3.one * 0.35f, new Color(0.8f, 0.6f, 0.35f)), 0.5f, 31f, 1.3f);
@@ -112,7 +150,7 @@ public class EmberIsleBootstrap : LevelBootstrap
         loamSpark.AddComponent<GlimmerSpark>().glimmerName = "Loam";
         loamSpark.SetActive(false);
 
-        var doubt = Place(Shapes.Make(PrimitiveType.Sphere, "Doubt", Vector3.zero, Vector3.one * 1.3f, new Color(0.2f, 0.15f, 0.28f)), 0.5f, 31f, 0.7f);
+        doubt = Place(Shapes.Make(PrimitiveType.Sphere, "Doubt", Vector3.zero, Vector3.one * 1.3f, new Color(0.2f, 0.15f, 0.28f)), 0.5f, 31f, 0.7f);
         var gate = doubt.AddComponent<BossGate>();
         gate.bossName = "Doubt";
         gate.reward = loamSpark;
@@ -121,9 +159,9 @@ public class EmberIsleBootstrap : LevelBootstrap
         // Islet: reward + the next story beat
         Add(Place(Shapes.Make(PrimitiveType.Sphere, "WonderBloom", Vector3.zero, Vector3.one * 0.6f, new Color(1f, 0.7f, 0.95f)), 1f, 40f, 0.4f))
             .AddComponent<WonderBloom>();
-        var beat = Place(Shapes.Make(PrimitiveType.Sphere, "FarSpark", Vector3.zero, Vector3.one * 0.25f, Color.white), -1f, 41.5f, 1.6f);
+        var beat = farSpark = Place(Shapes.Make(PrimitiveType.Sphere, "FarSpark", Vector3.zero, Vector3.one * 0.25f, Color.white), -1f, 41.5f, 1.6f);
         AddGlow(beat, new Color(0.9f, 0.95f, 1f));
-        var story = beat.AddComponent<StoryBeat>();
+        story = beat.AddComponent<StoryBeat>();
         story.verb = "Listen to the far spark";
         story.message = "Wind stirs somewhere beyond the Hush… something is waiting to be believed in.  (End of the gray-box slice.)";
         Add(beat);

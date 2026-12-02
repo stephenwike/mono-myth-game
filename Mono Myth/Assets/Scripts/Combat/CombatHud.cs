@@ -26,7 +26,7 @@ public class CombatHud : MonoBehaviour
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb == null) return;
+        if (kb == null || GameMenu.IsOpen) return;
         if (kb.nKey.wasPressedThisFrame) CombatDirector.Instance?.StartWaveNow();
         if (kb.tabKey.wasPressedThisFrame) showPanel = !showPanel;
     }
@@ -86,7 +86,7 @@ public class CombatHud : MonoBehaviour
 
         // ---- Combo meter (bottom center) ----
         float mw = 320f;
-        Rect meter = new Rect(W / 2f - mw / 2f, H - 150f, mw, 14f);
+        Rect meter = new Rect(Mathf.Max(W / 2f - mw / 2f, 500f), H - 150f, mw, 14f); // clear of the companion card (bottom left)
         Fill(meter, new Color(0f, 0f, 0f, 0.6f));
         bool full = dir.Meter >= CombatDirector.MeterMax;
         Fill(new Rect(meter.x + 2, meter.y + 2, (mw - 4) * dir.Meter / CombatDirector.MeterMax, 10f),

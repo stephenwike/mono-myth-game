@@ -5,6 +5,8 @@ public class WonderBloom : Interactable
 {
     public int wonder = 5;
 
+    void Start() => MapMarker.Add(gameObject, MarkerKind.Bloom, "Wonder bloom");
+
     public override string GetPrompt(Glimmer active, out bool canUse)
     {
         canUse = true;

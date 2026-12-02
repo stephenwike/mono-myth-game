@@ -34,6 +34,12 @@ public class DoubtAI : MonoBehaviour
     float StaggerThreshold => kind == Kind.Wisp ? 12f : 30f;
     float HoverY => kind == Kind.Wisp ? 0.5f : 0.95f;
 
+    void Start()
+    {
+        Codex.Unlock("doubts");
+        Codex.Unlock(kind == Kind.Wisp ? "doubt.wisp" : "doubt.weight");
+    }
+
     void Awake()
     {
         self = GetComponent<Combatant>();

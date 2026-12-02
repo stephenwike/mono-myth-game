@@ -149,7 +149,7 @@ A small island plot where the first chain runs itself. Same approach as the Glim
 
 ### Built: `Scenes/Factory_Sandbox`
 
-A goal list on the left walks through it by hand first, then hands it off.
+A quest (*Hands to Spare*) walks through it by hand first, then hands it off.
 
 | Piece | Behavior |
 |---|---|
@@ -165,7 +165,7 @@ A goal list on the left walks through it by hand first, then hands it off.
 | **Mood** | Energy drains with work; wise Glimmers rest early. A den bed restores fast; resting on the ground is slow. Rested Glimmers that slept in a bed **sing at work (+1 Wonder)** |
 | **Traits** | Diligent (tires slowly, works into the night), Sleepy (tires fast, naps), Show-off (fast when you're near), Anxious (slow alone), Curious (wanders off to look at things, sings more) |
 
-Debug: hold **H** for 8× time, **K** +10 Wonder, **M** materials, **F5** reset, **Tab** hide panels.
+Debug: hold **H** for 8× time, **F3** +10 Wonder, **F2** materials, **F5** reset.
 
 Not yet: Ember warmth speeding crops, food, released Doubts staying as workers, vines and water channels, Doubts drawn by neglect.
 

@@ -25,6 +25,7 @@ public class WonderSystem : MonoBehaviour
     {
         currentWonder += amount;
         onWonderChanged?.Invoke(currentWonder);
+        WonderHud.NotifyAmount("Wonder", amount, new Color(1f, 0.85f, 1f));
         Fx.Chime(0.08f, 0.35f, 1318.5f, 1568f);
         Debug.Log($"Wonder +{amount} ({reason}). Total: {currentWonder}");
     }

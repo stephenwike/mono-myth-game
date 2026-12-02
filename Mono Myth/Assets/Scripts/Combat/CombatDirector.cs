@@ -89,6 +89,7 @@ public class CombatDirector : MonoBehaviour
     public void OnReleased(Combatant doubt)
     {
         stats.released++;
+        Codex.Unlock("release");
         WonderSystem.Instance?.AddWonder(2, "released a Doubt");
         CombatHud.Popup(doubt.transform.position + Vector3.up * (doubt.barHeight + 0.6f), "Released", new Color(1f, 0.95f, 0.75f));
         Fx.Chime(0.18f, 0.35f, 783.99f, 659.25f, 523.25f); // a soft, falling sigh
@@ -163,6 +164,7 @@ public class CombatDirector : MonoBehaviour
         foreach (var f in singers) if (f != null && !f.GetComponent<Combatant>().IsDown) still++;
         if (still == 0 || player == null) yield break; // interrupted: everyone got knocked down
         stats.songs++;
+        Codex.Unlock("song");
         SongField.Create(player.position, still, player.GetComponent<Combatant>());
     }
 

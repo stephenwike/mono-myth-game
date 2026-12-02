@@ -33,7 +33,12 @@ public class Den : Interactable
     void OnEnable() => All.Add(this);
     void OnDisable() => All.Remove(this);
 
-    void Start() => label = WorldLabel.Create(transform, Vector3.up * 0.9f, 0.03f, new Color(1f, 0.95f, 0.8f));
+    void Start()
+    {
+        MapMarker.Add(gameObject, MarkerKind.Den, "Den", onCompass: false);
+        Codex.Unlock("mood");
+        label = WorldLabel.Create(transform, Vector3.up * 0.9f, 0.03f, new Color(1f, 0.95f, 0.8f));
+    }
 
     void Update()
     {

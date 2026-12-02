@@ -15,6 +15,8 @@ public class Hearth : Interactable
 
     public int KindleCost => kindleBaseCost + kindleCostStep * Worker.All.Count;
 
+    void Start() => MapMarker.Add(gameObject, MarkerKind.Home, "Hearth");
+
     public override string GetPrompt(Glimmer active, out bool canUse)
     {
         if (Time.time < readyAt) { canUse = false; return "Hearth is warm (resting)"; }
@@ -47,6 +49,8 @@ public class Hearth : Interactable
         Vector3 at = transform.position + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * 1.5f + Vector3.up;
         var w = Worker.Kindle(active, at);
         FactoryStats.kindled++;
+        Codex.Unlock("kindling");
+        Codex.Unlock("traits");
         Fx.Burst(at, active.color, 50);
         Fx.Chime(0.1f, 0.5f, 523.25f, 659.25f, 783.99f, 1046.5f);
         WonderHud.Toast($"{w.workerName} is kindled! A {Worker.TraitText(w.trait)} {active.glimmerName} (Speed {w.speed}, Wisdom {w.wisdom}).", 4f);

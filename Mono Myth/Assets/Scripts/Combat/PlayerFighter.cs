@@ -29,11 +29,11 @@ public class PlayerFighter : MonoBehaviour
     void Update()
     {
         if (controller != null) controller.enabled = !self.IsDown;
-        if (self.IsDown || FollowCamera.IsCinematic) return;
+        if (self.IsDown || FollowCamera.IsCinematic || GameMenu.IsOpen) return;
 
         var kb = Keyboard.current;
         var pad = Gamepad.current;
-        bool swing = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.jKey.wasPressedThisFrame))
+        bool swing = (kb != null && kb.spaceKey.wasPressedThisFrame)
                      || (pad != null && pad.buttonEast.wasPressedThisFrame);
         bool combo = (kb != null && kb.cKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
 

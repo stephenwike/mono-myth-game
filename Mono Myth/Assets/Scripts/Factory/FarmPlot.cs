@@ -53,6 +53,7 @@ public class FarmPlot : Interactable
         var top = grid.CellTop(cell);
         var go = Shapes.Make(PrimitiveType.Cube, "Farm plot", top + Vector3.up * 0.06f, new Vector3(0.92f, 0.12f, 0.92f), Tilled);
         var plot = go.AddComponent<FarmPlot>();
+        Codex.Unlock("farming");
         plot.StartCoroutine(Fx.PopIn(go.transform, 0.3f));
         return plot;
     }
@@ -118,6 +119,7 @@ public class FarmPlot : Interactable
         if (heirloom)
         {
             FactoryStats.heirlooms++;
+            Codex.Unlock("heirloom");
             WonderHud.Toast("Heirloom fiber! Tended by your own hands.", 2.5f);
         }
         FactoryStats.harvested++;
@@ -147,6 +149,7 @@ public class FarmPlot : Interactable
                 if (!Wilted && DryDays > wiltAfterDays)
                 {
                     Wilted = true;
+                    Codex.Unlock("neglect");
                     if (Time.time - lastWiltToast > 20f)
                     {
                         lastWiltToast = Time.time;

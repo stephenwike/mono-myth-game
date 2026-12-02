@@ -32,6 +32,7 @@ public class DayClock : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(this); return; }
         Instance = this;
+        Codex.Unlock("day-night");
     }
 
     void OnDestroy() { if (Instance == this) Instance = null; }

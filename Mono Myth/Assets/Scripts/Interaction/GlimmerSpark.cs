@@ -7,6 +7,8 @@ public class GlimmerSpark : Interactable
 {
     public string glimmerName = "Rill";
 
+    void Start() => MapMarker.Add(gameObject, MarkerKind.Spark, $"{glimmerName}'s spark");
+
     public override string GetPrompt(Glimmer active, out bool canUse)
     {
         canUse = true;

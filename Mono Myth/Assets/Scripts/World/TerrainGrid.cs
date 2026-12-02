@@ -28,6 +28,11 @@ public class TerrainGrid : MonoBehaviour
     public enum WellResult { Ok, NoGround, Spills, TooBig, TooHigh }
 
     public bool Smooth { get; private set; } = true;
+    /// <summary>Goes up whenever the land or water changes (the map redraws when it does).</summary>
+    public int Version { get; private set; }
+    public int Width => w;
+    public int Depth => d;
+    public Vector2 Origin => origin;
 
     int w, d;
     Vector2 origin; // world (x, z) of cell (0,0)'s corner
@@ -186,6 +191,11 @@ public class TerrainGrid : MonoBehaviour
     public void SetRawLevel(Vector2Int c, int level) { if (InBounds(c)) { height[c.x, c.y] = level; meshDirty = colliderDirty = true; } }
 
     // ----------------------------------------------------------------- queries
+
+    /// <summary>Part of your domain with no land yet: Loam can Outcrop into it.</summary>
+    public bool ClaimedHush(Vector2Int c) => Claimed(c) && !Exists(c);
+    public int RawWater(Vector2Int c) => InBounds(c) ? water[c.x, c.y] : 0;
+    public Vector3 CellCenter(Vector2Int c) => new Vector3(origin.x + c.x + 0.5f, 0f, origin.y + c.y + 0.5f);
 
     public bool InBounds(Vector2Int c) => c.x >= 0 && c.y >= 0 && c.x < w && c.y < d;
     public Vector2Int WorldToCell(Vector3 p) => new Vector2Int(Mathf.FloorToInt(p.x - origin.x), Mathf.FloorToInt(p.z - origin.y));
@@ -360,7 +370,7 @@ public class TerrainGrid : MonoBehaviour
 
     void LateUpdate()
     {
-        if (meshDirty) { BuildLand(); BuildWater(); meshDirty = false; }
+        if (meshDirty) { BuildLand(); BuildWater(); meshDirty = false; Version++; }
         if (colliderDirty && unfolding.Count == 0)
         {
             meshCollider.sharedMesh = null;

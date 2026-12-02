@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Sandbox-only debug keys:
 ///   [ / ]  active Glimmer level down / up
-///   M      +20 Soil, +10 Stone
+///   F2     +20 Soil, +10 Stone
 ///   B      respawn brambles
 ///   F5     reset the sandbox (reload scene)
 /// </summary>
@@ -17,7 +17,7 @@ public class SandboxDebug : MonoBehaviour
     /// <summary>Extra keys a scene adds (shown after the standard ones).</summary>
     public string extraHelp = "";
 
-    public string Help => "Sandbox: [ / ] level · M materials" + (sandbox != null ? " · B brambles" : "") + " · F5 reset" + extraHelp;
+    public string Help => "Sandbox: [ / ] level · F2 materials" + (sandbox != null ? " · B brambles" : "") + " · F5 reset" + extraHelp;
 
     void Awake() => Instance = this;
     void OnDestroy() { if (Instance == this) Instance = null; }
@@ -25,7 +25,7 @@ public class SandboxDebug : MonoBehaviour
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb == null) return;
+        if (kb == null || GameMenu.IsOpen) return;
         var player = FindAnyObjectByType<SimpleIslandController>();
         var g = player != null ? player.Active : null;
 
@@ -36,7 +36,7 @@ public class SandboxDebug : MonoBehaviour
             WonderHud.Toast($"{g.glimmerName} set to Lv{g.level} (max {g.MaxLevel}).", 2f);
         }
 
-        if (kb.mKey.wasPressedThisFrame && Inventory.Instance != null)
+        if (kb.f2Key.wasPressedThisFrame && Inventory.Instance != null)
         {
             Inventory.Instance.Add(Res.Soil, 20);
             Inventory.Instance.Add(Res.Stone, 10);

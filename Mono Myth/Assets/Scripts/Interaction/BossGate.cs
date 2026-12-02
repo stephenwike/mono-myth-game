@@ -14,6 +14,8 @@ public class BossGate : Interactable
 
     bool defeated;
 
+    void Start() => MapMarker.Add(gameObject, MarkerKind.Doubt, $"The {bossName}");
+
     public override string GetPrompt(Glimmer active, out bool canUse)
     {
         canUse = !defeated;
@@ -29,6 +31,9 @@ public class BossGate : Interactable
 
     void Release()
     {
+        if (TryGetComponent(out MapMarker marker)) Destroy(marker);
+        Codex.Unlock("doubts");
+        Codex.Unlock("doubt.gate");
         Fx.Burst(transform.position, new Color(0.35f, 0.25f, 0.5f), 80);
         Fx.Chime(0.12f, 0.6f, 392f, 523.25f, 659.25f, 783.99f);
         WonderHud.Toast($"The {bossName} fades into the Hush. The spark it was hiding glows free.", 4f);

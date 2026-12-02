@@ -90,6 +90,7 @@ public class Glimmer : MonoBehaviour
 
     void AnnounceLevelUp()
     {
+        Codex.Unlock("levels");
         var learned = new List<string>();
         foreach (var t in tools)
             if (t != null && t.unlockLevel == level) learned.Add(t.name);

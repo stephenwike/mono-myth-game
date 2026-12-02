@@ -22,6 +22,12 @@ public class Inventory : MonoBehaviour
     readonly Dictionary<string, int> counts = new Dictionary<string, int>();
     readonly List<string> order = new List<string>(); // display order = first acquired
 
+    /// <summary>Fires on every Add (pickup notes, Codex).</summary>
+    public static event System.Action<string, int> Added;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => Added = null;
+
     void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(this); return; }
@@ -35,8 +41,15 @@ public class Inventory : MonoBehaviour
     public void Add(string id, int amount = 1)
     {
         if (amount <= 0) return;
-        if (!counts.ContainsKey(id)) { counts[id] = 0; order.Add(id); }
+        if (!counts.ContainsKey(id))
+        {
+            counts[id] = 0;
+            order.Add(id);
+            Codex.Unlock("res." + id);
+            if (id == Res.Soil || id == Res.Stone) Codex.Unlock("terrain-resource");
+        }
         counts[id] += amount;
+        Added?.Invoke(id, amount);
     }
 
     public bool TrySpend(string id, int amount)

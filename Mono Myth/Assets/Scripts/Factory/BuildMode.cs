@@ -61,7 +61,7 @@ public class BuildMode : MonoBehaviour
         var kb = Keyboard.current;
         var pad = Gamepad.current;
         var grid = TerrainGrid.Instance;
-        if (grid == null || FollowCamera.IsCinematic) { Show(false); return; }
+        if (grid == null || FollowCamera.IsCinematic || GameMenu.IsOpen) { Show(false); return; }
 
         if ((kb != null && kb.bKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame))
         {

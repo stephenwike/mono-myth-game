@@ -61,6 +61,9 @@ public class SimpleIslandController : MonoBehaviour
     {
         if (g == null || party.Contains(g)) return;
         party.Add(g);
+        Codex.Unlock("glimmers");
+        Codex.Unlock("faces");
+        Codex.Unlock("glimmer." + g.glimmerName);
         if (g.TryGetComponent(out GlimmerFollow follow))
         {
             follow.target = transform;
@@ -81,6 +84,7 @@ public class SimpleIslandController : MonoBehaviour
         var grid = TerrainGrid.Instance;
         var kb = Keyboard.current;
         var pad = Gamepad.current;
+        if (GameMenu.IsOpen) { Prompt = ""; ToolProblem = ""; cursor.SetActive(false); return; }
         bool locked = FollowCamera.IsCinematic;
 
         // --- Movement ---

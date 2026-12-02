@@ -28,6 +28,7 @@ public abstract class Station : Interactable
     protected virtual void Start()
     {
         label = WorldLabel.Create(transform, Vector3.up * LabelHeight, 0.03f, new Color(1f, 0.95f, 0.8f));
+        MapMarker.Add(gameObject, MarkerKind.Station, stationName, onCompass: false);
     }
 
     protected virtual float LabelHeight => 1.3f;
@@ -86,6 +87,7 @@ public abstract class Station : Interactable
         if (w.Job != null) w.Job.Release(w);
         workers.Add(w);
         w.SetJob(this);
+        Codex.Unlock("jobs");
         Fx.Burst(w.transform.position, w.color, 15);
         Fx.Chime(0.08f, 0.3f, 523.25f, 659.25f);
     }
