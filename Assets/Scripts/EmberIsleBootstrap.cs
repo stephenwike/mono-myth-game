@@ -52,6 +52,15 @@ public class EmberIsleBootstrap : MonoBehaviour
         var cc = player.AddComponent<CharacterController>();
         cc.height = 1.8f;
         cc.radius = 0.4f;
+        var pi = player.AddComponent<PlayerInput>();
+        pi.actions = Resources.Load<InputActionAsset>("InputSystem_Actions"); // or assign in inspector; fallback below
+        if (pi.actions == null)
+        {
+            // Try to find the asset that was imported at project root
+            var assets = Resources.FindObjectsOfTypeAll<InputActionAsset>();
+            if (assets.Length > 0) pi.actions = assets[0];
+        }
+        pi.defaultActionMap = "Player";
         player.AddComponent<SimpleIslandController>();
 
         // Camera

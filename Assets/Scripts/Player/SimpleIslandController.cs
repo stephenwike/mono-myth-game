@@ -1,10 +1,12 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
-/// Minimal three-quarter / top-down style controller for walking the island.
-/// Attach to an empty Player object; camera can be child or separate.
+/// Three-quarter controller using the new Input System.
+/// Expects the default InputSystem_Actions asset (Player/Move and Player/Interact).
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
+[RequireComponent(typeof(PlayerInput))]
 public class SimpleIslandController : MonoBehaviour
 {
     public float speed = 5f;
@@ -13,6 +15,8 @@ public class SimpleIslandController : MonoBehaviour
 
     private CharacterController controller;
     private Vector3 velocity;
+    private Vector2 moveInput;
+    private bool interactPressed;
 
     void Awake()
     {
@@ -21,13 +25,22 @@ public class SimpleIslandController : MonoBehaviour
             cameraTransform = Camera.main.transform;
     }
 
+    // Called by PlayerInput (Send Messages or Unity Events)
+    public void OnMove(InputValue value)
+    {
+        moveInput = value.Get<Vector2>();
+    }
+
+    public void OnInteract(InputValue value)
+    {
+        if (value.isPressed)
+            interactPressed = true;
+    }
+
     void Update()
     {
         if (controller.isGrounded && velocity.y < 0)
             velocity.y = -2f;
-
-        float x = Input.GetAxis("Horizontal");
-        float z = Input.GetAxis("Vertical");
 
         Vector3 move = Vector3.zero;
         if (cameraTransform != null)
@@ -38,11 +51,11 @@ public class SimpleIslandController : MonoBehaviour
             right.y = 0;
             forward.Normalize();
             right.Normalize();
-            move = forward * z + right * x;
+            move = forward * moveInput.y + right * moveInput.x;
         }
         else
         {
-            move = new Vector3(x, 0, z);
+            move = new Vector3(moveInput.x, 0, moveInput.y);
         }
 
         controller.Move(move * speed * Time.deltaTime);
@@ -50,17 +63,16 @@ public class SimpleIslandController : MonoBehaviour
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
 
-        // Simple interact
-        if (Input.GetKeyDown(KeyCode.E))
+        if (interactPressed)
         {
+            interactPressed = false;
             TryInteract();
         }
     }
 
     void TryInteract()
     {
-        // Raycast forward for interactables
-        Ray ray = new Ray(transform.position + Vector3.up, transform.forward);
+        Ray ray = new Ray(transform.position + Vector3.up * 0.5f, transform.forward);
         if (Physics.Raycast(ray, out RaycastHit hit, 3f))
         {
             var glimmer = hit.collider.GetComponent<Glimmer>();
