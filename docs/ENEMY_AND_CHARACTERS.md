@@ -1,6 +1,17 @@
 # Enemy & Characters
 
-*Design draft, Dec 2026. Options with recommendations; nothing here is decided until marked. Builds on PITCH §4 (Theme), PLAYBOOK §2 (The Lonely), COMBAT.md.*
+*Design doc, Dec 2026. Builds on PITCH §4 (Theme), PLAYBOOK §2 (The Lonely), COMBAT.md. Decisions are recorded below; everything else is still a proposal.*
+
+## Decisions (Dec 2026)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Cosmology | **Decided: "You are not the first."** Doubts are forgotten Glimmers, Dreads are the fears that ended older worlds, the Hush is what's left. |
+| 2 | Release, not kill | **Decided as a direction:** Doubt, neglect, release and kindness are core considerations of battle, and **battle evolves through the game** around them (see *How battle evolves*). Exact mechanics stay open. |
+| 3 | Boss is the Glimmer | **Decided.** A Glimmer gated by a boss is that Glimmer, doubted. Releasing it brings it back. |
+| 4 | Neglect pressure | **Folded into 2.** Neglect is one of the forces that shapes battle over time. |
+| 5 | Characters | **Decided, expanded:** Drifters, **plus other living demigods with their own domains** (some help, some harm), and later a **"populating your world" arc** with races and their figureheads. |
+| 6 | Tone | **Decided: very dark opening with a light at the end of the tunnel.** The game grows toward light and cute; villains and bosses keep dragging it back toward dark, and we hold on, sometimes barely. Reference feel: *Ori*. |
 
 Two questions:
 1. **What is the enemy, and what does it want?**
@@ -17,7 +28,7 @@ They have one shared answer, because the pitch already contains it.
 - NPCs are "**fragments of older gods** who drift in from the Hush and stay if you give them a home." (PITCH §6.4)
 - Doubts "gather around **unfinished places**: unmade regions, broken machines, neglected farms." (PITCH §4)
 
-## Recommended cosmology: *You are not the first.*
+## Cosmology: *You are not the first.* (decided)
 
 **Others woke before you.** Each was a small god in the nothing, and each made Glimmers and built a world. Each one, eventually, **stopped believing it was worth it**. Their worlds came undone and became the Hush.
 
@@ -36,6 +47,17 @@ Why this one: it makes the enemy, the characters, Glimmer creation and the four 
 | **A. Forgotten Glimmers** *(recommended)* | Abandoned creations of earlier gods | Ties enemy, cast, Glimmers and acts together; sympathetic | Must keep it from feeling too sad for a cozy game |
 | B. The Hush's immune response | The void resisting new creation | Simple, classic antagonist | Faceless; nothing to feel; doesn't use the pitch's best lines |
 | C. Your own fears, externalized | Pieces of the demigod | Strong theme, very personal | World becomes solipsistic; makes other characters hard to justify |
+
+### Tone arc (decided)
+
+The emotional line of the game is **dark → light, with the dark always pushing back**.
+
+- **Opening: very dark.** You wake alone in the nothing, afraid, with no name. The first minutes should feel genuinely bleak: cold, silent, lonely. The first spark (Ember) is the light at the end of the tunnel, and it should land hard because of how dark it was.
+- **The long climb: toward light and cute.** As you build, befriend and manifest, the world gets warmer, louder, sillier, more alive. This is most of the game.
+- **The pull back: bosses, Dreads and malicious characters.** Each act's threat drags the world back toward dark: colors drain, music thins, companions falter. We hold on, sometimes barely.
+- **Never resolved by cuteness alone.** The light wins because of what you built and who stayed, and it should feel earned.
+
+Implications: the PLAYBOOK prologue ("near-silence," "terrified") should be pushed darker; Act transitions and Dread encounters need room to be genuinely heavy; the cute surface is something the player *earns*, not the starting state.
 
 ---
 
@@ -62,7 +84,23 @@ You don't kill a Doubt. You **release** it: you break through its fear long enou
 - Damage still works, so combat stays action-y. But **Wonder-based actions empty the bar faster** (Steam Burst's blinding light, Glimmer song, Bond abilities). Kindness is the efficient strategy, not just the nice one (PLAYBOOK: "kindness as strategy").
 - Visual language: released Doubts leave **a little light behind**, not a corpse.
 
-### Big Doubts guard Glimmers: **the boss *is* the Glimmer**
+### How battle evolves (direction, decided)
+
+Doubt, neglect, release and kindness aren't one mechanic each. They are **forces that change the battleground as the game goes on**, so combat in Act IV plays differently from combat in the prologue. A first pass at the progression:
+
+| Stage | What's new in battle | Why it fits |
+|---|---|---|
+| Prologue | Plain survival: you and Ember, damage only, it barely works. Dark and scrappy. | The bleak opening; you don't know how to win yet |
+| Act I | **Release** appears: the bar is *Doubt*, Wonder actions (Steam's light, Glimmer song) empty it faster. | You learn that kindness is strength |
+| Act I–II | **Neglect shapes the field**: fights near grayed, untended places are harder (Doubts stronger, colors drained); fights in well-kept places favor you. | Your base life matters in battle |
+| Act II | **Your terrain is the arena**: Loam walls, Rill floods, buildings as cover. | Building and fighting become one |
+| Act II–III | **Released Doubts sometimes help**: a released Wisp might linger to shield a Glimmer or reveal a weak point. | Kindness pays back |
+| Act III | **Dread pressure**: Dreads change the rules of a fight (The Ending: things you build in battle crumble; The Pointless: damage doesn't count unless it's *for* someone). | Each Dread is a fear with its own logic |
+| Late | **Malicious demigods** fight with their own Glimmers and corrupt yours mid-fight; you win back your own with Bond. | The dark keeps pulling back |
+
+Exact mechanics are open; the principle is fixed: **each act adds a new way that care, neglect and Doubt shape the fight.**
+
+### Big Doubts guard Glimmers: **the boss *is* the Glimmer** (decided)
 
 You asked that a new Glimmer only become available after you beat what guards it. Recommended twist: **the guardian *is* that Glimmer, doubted.**
 
@@ -91,7 +129,7 @@ Dreads are never fully shown (PLAYBOOK §2 rules) and are **faced and integrated
 
 The problem: if the world appears around you, where do people come from without them feeling like props you also conjured?
 
-### Recommended: **Drifters**, plus a few you release
+### Drifters, plus a few you release (decided)
 
 **Drifters** are fragments of older gods, adrift in the Hush. They aren't made by you; they **arrive**, because something you built **resonates** with who they were.
 
@@ -102,6 +140,24 @@ The problem: if the world appears around you, where do people come from without 
 - **They're old, tired and kind.** They've already given up once. Watching you not give up is their arc: slowly, they start making things again.
 
 **Released characters** (rare, story-critical): some major Doubts were not Glimmers but **people**, older gods who faded almost completely. Releasing one brings back a character instead of a Glimmer. Use for key story moments (e.g. the god whose world The Lonely ended).
+
+### Other demigods (decided)
+
+Not every small god gave up. **Other demigods are alive right now**, each with their **own domain**: their own island or region of the Hush, their own Glimmers, their own idea of what a world should be.
+
+- **Some help.** Allies who trade, teach, visit (fits the pitch's co-op idea of another demigod visiting your world), or send Glimmers to help in a crisis.
+- **Some harm.** They're rivals or worse: a demigod who *takes* Glimmers instead of making them; one who feeds Doubts to keep others small; one who has made peace with the Hush and wants you to stop fighting it. These are the **malicious characters** that keep pulling the tone back toward dark.
+- **The cosmology makes them meaningful:** every living demigod is somewhere on the path the older gods walked. Allies show what holding on looks like; rivals show what giving up (or giving in) looks like. You could become either.
+- Their domains give the map **places that aren't yours**: visits, standoffs, rescues, and eventually border diplomacy.
+
+### Populating your world: races and figureheads (decided, later arc)
+
+Later in the game, your world becomes **populated**: peoples, settlements, cultures. You engage with them through **figureheads**, leaders and voices for each race.
+
+Open questions (needs its own doc):
+- **Where do races come from?** Options: born from your world the way Glimmers are born from you (belief made into people); refugees from other demigods' failing domains; descendants of Drifters; or a mix.
+- **What's the player's relationship to them?** Patron god, neighbor, or ruler? (Cozy-epic suggests patron and neighbor, not ruler.)
+- **How do they tie to the systems?** Likely: they live in what you build, work alongside Glimmers in the factory, have needs that neglect fails, and can be targeted by Doubts and malicious demigods.
 
 ### Options compared
 
@@ -131,11 +187,9 @@ The first Drifter should arrive soon after the first Manifestation (Act I), so t
 - **Neglect:** an untended crop plot slowly grays and spawns a Wisp.
 - **First Drifter:** build a lighthouse-like structure (once building exists) → The Keeper arrives.
 
-## Decisions for you
+## Still open
 
-1. **Cosmology:** "You are not the first" (forgotten Glimmers and older gods), or another option?
-2. **Release, not kill:** should Doubt bars be *Doubt* rather than health, with kindness/Wonder actions as the efficient way to win?
-3. **Boss is the Glimmer:** for Glimmers gated by a boss, is the boss the doubted Glimmer itself?
-4. **Neglect pressure:** neglected places gray and attract Doubts but are never deleted. OK?
-5. **Characters:** Drifters drawn by what you build, plus a few released from big Doubts?
-6. **How dark?** This draft is sincere and a little sad (gods who gave up). Is that the right weight under the cute surface, or should it be lighter?
+1. **Battle evolution mechanics:** the stage table above is a first pass. Which stage should the combat prototype try next? (Suggested: Release + Glimmer song.)
+2. **Demigod cast:** who are the first ally and the first rival, and when do we meet them?
+3. **Races:** where they come from, and the player's role toward them (needs its own doc).
+4. **How dark is "very dark"** in the opening, in concrete terms: length, what the player sees and hears, the moment the light arrives.
