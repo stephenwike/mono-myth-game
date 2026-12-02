@@ -4,6 +4,7 @@ using UnityEngine;
 // Dig gives you what you remove (Soil near the surface, Stone deeper down);
 // Heap and Outcrop spend it.
 //   Lv1 Dig, Heap     — lower / raise one cell
+//   Lv1 Till          — loosen a grass cell into a farm plot
 //   Lv2 Outcrop       — build new ground out into the Hush (within your claim)
 //   Lv3 Broad Strokes — Dig and Heap shape a 3×3 area
 
@@ -100,5 +101,31 @@ public class OutcropTool : GlimmerTool
         }
         if (best >= 0 && g.Exists(ctx.playerCell)) return g.LevelOf(ctx.playerCell);
         return best;
+    }
+}
+
+/// <summary>Turn a grass cell into a farm plot (plant it with [E]). Free: Loam just loosens the soil.</summary>
+[System.Serializable]
+public class TillTool : GlimmerTool
+{
+    public TillTool() { name = "Till"; description = "Loosen the ground into a farm plot."; }
+
+    public override bool Check(ToolContext ctx, out string reason)
+    {
+        var g = ctx.grid;
+        var c = ctx.cell;
+        if (!g.Exists(c)) { reason = "No ground there."; return false; }
+        if (!g.Claimed(c)) { reason = "Beyond your claim. Manifest more of the world first."; return false; }
+        if (g.HasWater(c)) { reason = "Too wet to till."; return false; }
+        if (g.LevelOf(c) <= TerrainGrid.StoneLine) { reason = "That's bare stone. Crops need soil."; return false; }
+        if (g.IsBlocked(c, out string blocked)) { reason = blocked; return false; }
+        reason = null;
+        return true;
+    }
+
+    public override void Apply(ToolContext ctx)
+    {
+        FarmPlot.Create(ctx.grid, ctx.cell);
+        Fx.Burst(ctx.grid.CellTop(ctx.cell), ctx.glimmer.color, 12);
     }
 }

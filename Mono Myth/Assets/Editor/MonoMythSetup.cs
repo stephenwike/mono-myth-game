@@ -32,6 +32,9 @@ public static class MonoMythSetup
     [MenuItem("Mono Myth/Scenes/Combat Prototype", priority = 60)]
     static void Combat() => CreateOrOpen("Combat_Prototype", go => go.AddComponent<CombatSandbox>());
 
+    [MenuItem("Mono Myth/Scenes/Factory Sandbox", priority = 61)]
+    static void Factory() => CreateOrOpen("Factory_Sandbox", go => go.AddComponent<FactorySandbox>());
+
     static void Sandbox(string glimmer) => CreateOrOpen("Sandbox_" + glimmer, go =>
         go.AddComponent<GlimmerSandbox>().glimmers = new[] { glimmer });
 

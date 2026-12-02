@@ -14,7 +14,10 @@ public class SandboxDebug : MonoBehaviour
     public static SandboxDebug Instance { get; private set; }
     public GlimmerSandbox sandbox;
 
-    public const string Help = "Sandbox: [ / ] level · M materials · B brambles · F5 reset";
+    /// <summary>Extra keys a scene adds (shown after the standard ones).</summary>
+    public string extraHelp = "";
+
+    public string Help => "Sandbox: [ / ] level · M materials" + (sandbox != null ? " · B brambles" : "") + " · F5 reset" + extraHelp;
 
     void Awake() => Instance = this;
     void OnDestroy() { if (Instance == this) Instance = null; }

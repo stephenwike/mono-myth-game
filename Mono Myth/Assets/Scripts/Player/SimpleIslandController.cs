@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 /// Three-quarter view controller. Reads Keyboard and Gamepad directly.
 ///   Move        WASD / left stick
 ///   Interact    E / South          — nearest Interactable in reach
+///   Second act  X / North          — its secondary action (assign a worker, kindle...)
 ///   Use tool    F / West           — active Glimmer's selected tool on the cell in front
 ///   Next tool   R / D-pad right
 ///   Switch      Q / shoulders      — change active Glimmer
@@ -22,6 +23,8 @@ public class SimpleIslandController : MonoBehaviour
     public float gravity = -20f;
     public float interactRadius = 2f;
     public Transform cameraTransform;
+    /// <summary>Set by BuildMode: F and R belong to building, so the Glimmer tool is put away.</summary>
+    public bool toolsSuppressed;
 
     /// <summary>What's in reach right now (shown by the HUD). Empty if nothing.</summary>
     public string Prompt { get; private set; } = "";
@@ -139,8 +142,15 @@ public class SimpleIslandController : MonoBehaviour
         // --- Interact (E) ---
         var target = FindInteractable(out string prompt, out bool canUse);
         Prompt = prompt ?? "";
+        bool canSecond = false;
+        string second = target != null ? target.GetSecondaryPrompt(Active, out canSecond) : null;
+        if (second == null) canSecond = false;
+        if (!string.IsNullOrEmpty(second))
+            Prompt = string.IsNullOrEmpty(Prompt) ? second : Prompt + "     " + second;
         if (target != null && canUse && (Pressed(kb?.eKey) || (pad != null && pad.buttonSouth.wasPressedThisFrame)))
             target.Interact(Active);
+        else if (target != null && canSecond && (Pressed(kb?.xKey) || (pad != null && pad.buttonNorth.wasPressedThisFrame)))
+            target.InteractSecondary(Active);
 
         // --- Tools (F) ---
         UpdateTools(grid, kb, pad);
@@ -150,7 +160,7 @@ public class SimpleIslandController : MonoBehaviour
     {
         var g = Active;
         var tool = g != null ? g.SelectedTool : null;
-        if (grid == null || tool == null) { cursor.SetActive(false); ToolProblem = ""; return; }
+        if (grid == null || tool == null || toolsSuppressed) { cursor.SetActive(false); ToolProblem = ""; return; }
 
         if (Pressed(kb?.rKey) || (pad != null && pad.dpad.right.wasPressedThisFrame))
         {

@@ -71,6 +71,11 @@ public class RillIrrigateHearth : HearthAbility
             Fx.Burst(plot.transform.position + Vector3.up * 0.3f, owner.color, 25);
             plot.Irrigate();
         }
+        else if (station is FarmPlot farm)
+        {
+            Fx.Burst(farm.transform.position + Vector3.up * 0.3f, owner.color, 25);
+            farm.Water(byHand: true);
+        }
     }
 }
 

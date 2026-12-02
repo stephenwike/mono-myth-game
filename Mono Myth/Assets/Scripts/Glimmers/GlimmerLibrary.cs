@@ -26,8 +26,8 @@ public static class GlimmerLibrary
 
             case "Loam":
                 return Build(name, Element.Earth, new Color(0.8f, 0.6f, 0.35f), position,
-                    new List<GlimmerTool> { new DigTool(), new HeapTool(), new OutcropTool() },
-                    null, null, // Hearth (tilling, ore) and Battle (walls, taunts) come later
+                    new List<GlimmerTool> { new DigTool(), new HeapTool(), new TillTool(), new OutcropTool() },
+                    null, null, // Hearth (ore) and Battle (walls, taunts) come later
                     levelXp: new[] { 5, 14 },
                     perks: new[] { "", "Broad Strokes: Dig and Heap shape a 3×3 area." });
 

@@ -7,6 +7,9 @@ public static class Res
     public const string Soil = "Soil";   // dug from the upper ground
     public const string Stone = "Stone"; // dug from deeper down
     public const string Ash = "Ash";     // left by Ember's burning (future: fertilizer)
+    public const string Seed = "Seed";   // fiber seeds: plant in tilled soil
+    public const string Fiber = "Fiber"; // harvested from the farm
+    public const string Warmstone = "Warmstone"; // Stone smelted with Ember's fire
 }
 
 /// <summary>

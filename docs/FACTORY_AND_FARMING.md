@@ -147,6 +147,28 @@ A small island plot where the first chain runs itself. Same approach as the Glim
 
 **Success test:** *within ten minutes, you set up a small farm and smelter that keep running while you walk away, and it feels like your Glimmers are working, not machines.*
 
+### Built: `Scenes/Factory_Sandbox`
+
+A goal list on the left walks through it by hand first, then hands it off.
+
+| Piece | Behavior |
+|---|---|
+| **Day clock** | 4 min/day; warm sun by day, soft blue night. Crops grow only in daylight; most workers sleep at night |
+| **Till** (new Loam tool) | Turns a grass cell into a farm plot (not on bare stone) |
+| **Farm plot** | [E] plant a seed → water (Rill or by hand) → grows ~1.5 min of daylight → harvest 3 fiber, 2 seeds, 1 Wonder. Water lasts half a day; dry plots **wilt and gray** but recover when watered. All-by-hand crops are **Heirloom** (5 fiber, 3 Wonder) |
+| **Quarry** | A sunken pit at the stone line: every Dig there gives Stone |
+| **Build mode** [B] | Place on the grid in front of you: Smelter (6 Stone, 3 Fiber), Den (6 Soil, 2 Fiber), Watering post (4 Soil), Storage chest (4 Soil) |
+| **Smelter** | By hand: load Stone [E], fire it with Ember (her Hearth face). Handed off: a kindled fire Glimmer smelts while there's Stone |
+| **Kindle** [X] at the hearth | Spend Wonder (4, then +3 each) for a new Glimmer of your active Glimmer's kind, with its own name, trait, Speed and Wisdom |
+| **Jobs** [X] at a station | Assigns the nearest idle Glimmer of the right kind, or releases one. Smelter: fire. Watering post: water. Chest: anyone (hauling) |
+| **Haulers** | Feed hungry smelters, carry Warmstone home, harvest ripe crops and replant. Wise haulers go to the bottleneck first and **leave your hand-tended crops for you** |
+| **Mood** | Energy drains with work; wise Glimmers rest early. A den bed restores fast; resting on the ground is slow. Rested Glimmers that slept in a bed **sing at work (+1 Wonder)** |
+| **Traits** | Diligent (tires slowly, works into the night), Sleepy (tires fast, naps), Show-off (fast when you're near), Anxious (slow alone), Curious (wanders off to look at things, sings more) |
+
+Debug: hold **H** for 8× time, **K** +10 Wonder, **M** materials, **F5** reset, **Tab** hide panels.
+
+Not yet: Ember warmth speeding crops, food, released Doubts staying as workers, vines and water channels, Doubts drawn by neglect.
+
 ---
 
 ## Decisions for you

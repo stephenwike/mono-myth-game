@@ -15,6 +15,14 @@ public abstract class Interactable : MonoBehaviour
 
     public abstract void Interact(Glimmer active);
 
+    /// <summary>
+    /// Optional second action on [X] / North (e.g. assign a worker, kindle a Glimmer).
+    /// Return null if there is none.
+    /// </summary>
+    public virtual string GetSecondaryPrompt(Glimmer active, out bool canUse) { canUse = false; return null; }
+
+    public virtual void InteractSecondary(Glimmer active) { }
+
     /// <summary>Helper: standard prompt for actions that need a specific element.</summary>
     protected static string NeedsElement(Glimmer active, Element element, string verb, out bool canUse)
     {

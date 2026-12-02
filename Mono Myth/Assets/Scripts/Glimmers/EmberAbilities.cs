@@ -53,6 +53,7 @@ public class EmberSmeltHearth : HearthAbility
 {
     public override void Execute(Glimmer owner, Component station)
     {
+        if (station is Smelter smelter) { smelter.FireByHand(owner); return; }
         if (station is not Hearth) return;
         Fx.Burst(station.transform.position + Vector3.up * 0.5f, owner.color, 20);
         WonderSystem.Instance?.AddWonder(2, $"{owner.glimmerName} tended the hearth");

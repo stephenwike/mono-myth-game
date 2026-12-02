@@ -100,10 +100,10 @@ public class WonderHud : MonoBehaviour
             GUI.Label(new Rect(40, 160, W - 80, 70), toast, center);
 
         if (SandboxDebug.Instance != null)
-            GUI.Label(new Rect(20, H - 60, W - 40, 28), $"<color=#FFD27A>{SandboxDebug.Help}</color>", hint);
+            GUI.Label(new Rect(20, H - 60, W - 40, 28), $"<color=#FFD27A>{SandboxDebug.Instance.Help}</color>", hint);
 
         string terrain = TerrainGrid.Instance != null ? (TerrainGrid.Instance.Smooth ? "Smooth" : "Blocky") : "-";
         GUI.Label(new Rect(20, H - 34, W - 40, 28),
-            $"WASD move · E interact · F use tool · R next tool · Q switch Glimmer · T terrain ({terrain}) · Backspace go home", hint);
+            $"WASD move · E interact · X second action · F use tool · R next tool · Q switch Glimmer · T terrain ({terrain}) · Backspace go home", hint);
     }
 }
