@@ -1,45 +1,32 @@
 using UnityEngine;
 
 /// <summary>
-/// Triggers a Manifestation when enough Wonder + components are present.
-/// Placeholder for the "world unfolds" moment.
+/// Spends Wonder to reveal a new region — the "world unfolds" moment.
 /// </summary>
 public class ManifestationAltar : MonoBehaviour
 {
     public int wonderCost = 15;
     public GameObject regionToReveal;
-    public Transform cameraTarget;
+    public float showcaseSeconds = 3f;
+
+    bool manifested;
 
     public void AttemptManifest()
     {
-        if (WonderSystem.Instance == null) return;
-        if (!WonderSystem.Instance.TrySpend(wonderCost)) 
+        if (manifested || WonderSystem.Instance == null) return;
+        if (!WonderSystem.Instance.TrySpend(wonderCost))
         {
-            Debug.Log("Not enough Wonder");
+            WonderHud.Toast($"Not enough Wonder ({WonderSystem.Instance.currentWonder}/{wonderCost})");
             return;
         }
 
+        manifested = true;
         if (regionToReveal != null)
-            regionToReveal.SetActive(true);
-
-        // Simple camera pull-back placeholder
-        if (cameraTarget != null && Camera.main != null)
-            StartCoroutine(PullBackCamera());
-
-        Debug.Log("Manifestation complete");
-    }
-
-    System.Collections.IEnumerator PullBackCamera()
-    {
-        var cam = Camera.main.transform;
-        Vector3 start = cam.position;
-        float t = 0f;
-        while (t < 1f)
         {
-            t += Time.deltaTime * 0.4f;
-            cam.position = Vector3.Lerp(start, cameraTarget.position, t);
-            cam.LookAt(transform.position);
-            yield return null;
+            regionToReveal.SetActive(true);
+            if (Camera.main != null && Camera.main.TryGetComponent(out FollowCamera cam))
+                cam.Showcase(regionToReveal.transform.position, showcaseSeconds);
         }
+        WonderHud.Toast("The world unfolds… a new meadow appears!");
     }
 }

@@ -2,141 +2,130 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Three-quarter controller. Prefers the InputSystem_Actions asset,
-/// falls back to raw Keyboard so WASD always works for the starter.
+/// Three-quarter view controller. Reads Keyboard and Gamepad directly
+/// (no actions asset required), turns to face movement, and interacts
+/// with whatever is nearest within reach.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class SimpleIslandController : MonoBehaviour
 {
     public float speed = 5f;
-    public float gravity = -9.81f;
+    public float turnSpeed = 720f;
+    public float gravity = -20f;
+    public float interactRadius = 2f;
     public Transform cameraTransform;
+    public Glimmer companion;
 
-    private CharacterController controller;
-    private Vector3 velocity;
-    private InputAction moveAction;
-    private InputAction interactAction;
-    private bool usingRawKeyboard;
+    /// <summary>What pressing interact would do right now (shown by the HUD). Empty if nothing.</summary>
+    public string Prompt { get; private set; } = "";
 
-    void Awake()
-    {
-        controller = GetComponent<CharacterController>();
-        if (cameraTransform == null && Camera.main != null)
-            cameraTransform = Camera.main.transform;
+    CharacterController controller;
+    float verticalVelocity;
 
-        // Try to find the project's InputSystem_Actions asset
-        InputActionAsset asset = null;
-        var all = Resources.FindObjectsOfTypeAll<InputActionAsset>();
-        foreach (var a in all)
-        {
-            if (a != null && a.name.Contains("InputSystem_Actions"))
-            {
-                asset = a;
-                break;
-            }
-        }
-        if (asset == null && all.Length > 0)
-            asset = all[0];
-
-        if (asset != null)
-        {
-            try
-            {
-                var map = asset.FindActionMap("Player", false);
-                if (map != null)
-                {
-                    moveAction = map.FindAction("Move", false);
-                    interactAction = map.FindAction("Interact", false);
-                    if (moveAction != null)
-                    {
-                        moveAction.Enable();
-                        interactAction?.Enable();
-                        Debug.Log($"Input ready via asset '{asset.name}'. Move action enabled.");
-                        return;
-                    }
-                }
-            }
-            catch (System.Exception e)
-            {
-                Debug.LogWarning("Failed to bind actions asset: " + e.Message);
-            }
-        }
-
-        // Fallback: raw keyboard
-        usingRawKeyboard = true;
-        Debug.Log("No usable InputActionAsset found — falling back to raw Keyboard (WASD/arrows + E).");
-    }
+    void Awake() => controller = GetComponent<CharacterController>();
 
     void Update()
     {
-        if (controller.isGrounded && velocity.y < 0)
-            velocity.y = -2f;
+        Vector2 input = ReadMove();
+        Vector3 move = new Vector3(input.x, 0f, input.y);
 
-        Vector2 moveInput = Vector2.zero;
-        bool interact = false;
-
-        if (!usingRawKeyboard && moveAction != null)
-        {
-            moveInput = moveAction.ReadValue<Vector2>();
-            interact = interactAction != null && interactAction.WasPressedThisFrame();
-        }
-        else if (Keyboard.current != null)
-        {
-            var kb = Keyboard.current;
-            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) moveInput.y += 1;
-            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) moveInput.y -= 1;
-            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) moveInput.x -= 1;
-            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) moveInput.x += 1;
-            interact = kb.eKey.wasPressedThisFrame;
-        }
-
-        Vector3 move = Vector3.zero;
         if (cameraTransform != null)
         {
-            Vector3 forward = cameraTransform.forward;
-            Vector3 right = cameraTransform.right;
-            forward.y = 0;
-            right.y = 0;
-            forward.Normalize();
-            right.Normalize();
-            move = forward * moveInput.y + right * moveInput.x;
+            Vector3 fwd = Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up).normalized;
+            Vector3 right = Vector3.ProjectOnPlane(cameraTransform.right, Vector3.up).normalized;
+            move = fwd * input.y + right * input.x;
         }
-        else
-        {
-            move = new Vector3(moveInput.x, 0, moveInput.y);
-        }
+        if (move.sqrMagnitude > 1f) move.Normalize();
 
         if (move.sqrMagnitude > 0.01f)
-            controller.Move(move.normalized * speed * Time.deltaTime);
-
-        velocity.y += gravity * Time.deltaTime;
-        controller.Move(velocity * Time.deltaTime);
-
-        if (interact)
-            TryInteract();
-    }
-
-    void TryInteract()
-    {
-        Ray ray = new Ray(transform.position + Vector3.up * 0.5f, transform.forward);
-        if (Physics.Raycast(ray, out RaycastHit hit, 3f))
         {
-            var glimmer = hit.collider.GetComponent<Glimmer>();
-            if (glimmer != null)
-            {
-                glimmer.UseField(hit.point);
-                glimmer.UseHearth();
-            }
-
-            var altar = hit.collider.GetComponent<ManifestationAltar>();
-            if (altar != null)
-                altar.AttemptManifest();
+            var targetRot = Quaternion.LookRotation(move, Vector3.up);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
         }
+
+        if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
+        verticalVelocity += gravity * Time.deltaTime;
+
+        controller.Move((move * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
+
+        // Respawn if you walk off the island
+        if (transform.position.y < -10f)
+        {
+            controller.enabled = false;
+            transform.position = new Vector3(0f, 1.5f, 5f);
+            controller.enabled = true;
+            verticalVelocity = 0f;
+        }
+
+        var target = FindInteractable(out string prompt);
+        Prompt = prompt;
+        if (target != null && InteractPressed())
+            Interact(target);
     }
 
-    void OnDestroy()
+    static Vector2 ReadMove()
     {
-        moveAction?.Disable();
-        interactAction?.Disable();
+        Vector2 v = Vector2.zero;
+        var kb = Keyboard.current;
+        if (kb != null)
+        {
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) v.y += 1;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) v.y -= 1;
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) v.x -= 1;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) v.x += 1;
+        }
+        var pad = Gamepad.current;
+        if (pad != null) v += pad.leftStick.ReadValue();
+        return Vector2.ClampMagnitude(v, 1f);
+    }
+
+    static bool InteractPressed()
+    {
+        var kb = Keyboard.current;
+        var pad = Gamepad.current;
+        return (kb != null && kb.eKey.wasPressedThisFrame)
+            || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+    }
+
+    /// <summary>Nearest thing in reach that we can do something with.</summary>
+    Component FindInteractable(out string prompt)
+    {
+        prompt = "";
+        Component best = null;
+        float bestDist = float.MaxValue;
+        foreach (var col in Physics.OverlapSphere(transform.position + Vector3.up, interactRadius))
+        {
+            Component c = null;
+            string p = null;
+
+            if (companion != null && col.TryGetComponent(out Burnable burnable))
+            { c = burnable; p = $"[E] {companion.glimmerName}: Burn bramble"; }
+            else if (companion != null && col.TryGetComponent(out Hearth hearth))
+            { c = hearth; p = hearth.Ready ? $"[E] {companion.glimmerName}: Tend hearth" : "Hearth is warm (resting)"; }
+            else if (col.TryGetComponent(out ManifestationAltar altar))
+            { c = altar; p = $"[E] Manifest ({altar.wonderCost} Wonder)"; }
+
+            if (c == null) continue;
+            float d = (col.ClosestPoint(transform.position) - transform.position).sqrMagnitude;
+            if (d < bestDist) { bestDist = d; best = c; prompt = p; }
+        }
+        return best;
+    }
+
+    void Interact(Component target)
+    {
+        switch (target)
+        {
+            case Burnable b:
+                companion.UseField(b.transform.position);
+                break;
+            case Hearth h when h.Ready:
+                companion.UseHearth();
+                h.Consume();
+                break;
+            case ManifestationAltar a:
+                a.AttemptManifest();
+                break;
+        }
     }
 }
