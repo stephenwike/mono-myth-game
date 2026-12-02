@@ -125,7 +125,8 @@ public class TillTool : GlimmerTool
 
     public override void Apply(ToolContext ctx)
     {
-        FarmPlot.Create(ctx.grid, ctx.cell);
+        var plot = FarmPlot.Create(ctx.grid, ctx.cell);
+        Object.FindAnyObjectByType<SimpleIslandController>()?.StepOutOf(plot);
         Fx.Burst(ctx.grid.CellTop(ctx.cell), ctx.glimmer.color, 12);
     }
 }

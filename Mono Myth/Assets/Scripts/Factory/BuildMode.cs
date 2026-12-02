@@ -128,6 +128,7 @@ public class BuildMode : MonoBehaviour
             foreach (var (res, count) in bp.cost) Inventory.Instance?.TrySpend(res, count);
             var built = bp.build(grid, cell);
             StartCoroutine(Fx.PopIn(built.transform, 0.35f));
+            player.StepOutOf(built);
             Fx.Burst(top + Vector3.up * 0.5f, bp.ghostColor, 30);
             Fx.Chime(0.08f, 0.4f, 392f, 523.25f, 659.25f);
             WonderHud.Toast($"Built a {bp.name}.", 2f);

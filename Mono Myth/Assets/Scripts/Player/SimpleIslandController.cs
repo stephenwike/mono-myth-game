@@ -77,6 +77,56 @@ public class SimpleIslandController : MonoBehaviour
         if (party.Count > 0) SetActive(Mathf.Clamp(index, 0, party.Count - 1));
     }
 
+    int seenTerrainVersion = -1;
+
+    /// <summary>
+    /// The ground changed (maybe right under you): if your feet ended up inside it, step up
+    /// onto the new top. Only after an edit, so ordinary walking is untouched.
+    /// </summary>
+    void LiftOntoGround(TerrainGrid grid)
+    {
+        var p = transform.position;
+        float top = float.NegativeInfinity;
+        const float r = 0.25f; // inside the capsule's 0.4 m radius, even on the diagonals
+        foreach (var off in new[] { Vector3.zero, new Vector3(r, 0f, r), new Vector3(-r, 0f, r), new Vector3(r, 0f, -r), new Vector3(-r, 0f, -r) })
+        {
+            var c = grid.WorldToCell(p + off);
+            if (grid.Exists(c)) top = Mathf.Max(top, grid.CellTop(c).y);
+        }
+        float gap = top - p.y;
+        if (gap > 0.02f && gap < 3f) MoveTo(new Vector3(p.x, top + 0.02f, p.z));
+    }
+
+    void MoveTo(Vector3 pos)
+    {
+        controller.enabled = false;
+        transform.position = pos;
+        controller.enabled = true;
+        if (verticalVelocity < 0f) verticalVelocity = 0f;
+    }
+
+    /// <summary>Something was just built where you stand: step out of it (once it's full size).</summary>
+    public void StepOutOf(Component built, float after = 0.4f)
+    {
+        if (built != null) StartCoroutine(StepOutLater(built, after));
+    }
+
+    System.Collections.IEnumerator StepOutLater(Component built, float after)
+    {
+        yield return new WaitForSeconds(after);
+        if (built == null) yield break;
+        foreach (var other in built.GetComponentsInChildren<Collider>())
+        {
+            if (other.isTrigger) continue;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!Physics.ComputePenetration(controller, transform.position, transform.rotation,
+                        other, other.transform.position, other.transform.rotation, out var dir, out var dist)) break;
+                MoveTo(transform.position + dir * (dist + 0.02f));
+            }
+        }
+    }
+
     /// <summary>Move the player (loading a save). The spawn point (Backspace) stays where it was.</summary>
     public void Teleport(Vector3 position, float yaw)
     {
@@ -131,6 +181,11 @@ public class SimpleIslandController : MonoBehaviour
             verticalVelocity = Mathf.Min(4f, (floatY - transform.position.y) * 6f + 0.5f);
 
         float s = speed * (swimming ? swimSpeedFactor : 1f);
+        if (grid != null && grid.Version != seenTerrainVersion)
+        {
+            seenTerrainVersion = grid.Version;
+            LiftOntoGround(grid);
+        }
         controller.Move((move * s + Vector3.up * verticalVelocity) * Time.deltaTime);
 
         bool homePressed = Pressed(kb?.backspaceKey) || (pad != null && pad.selectButton.wasPressedThisFrame);
@@ -247,13 +302,25 @@ public class SimpleIslandController : MonoBehaviour
         return Vector2.ClampMagnitude(v, 1f);
     }
 
-    /// <summary>Nearest Interactable in reach that has something to say.</summary>
+    /// <summary>
+    /// The Interactable in reach that has something to say. Whatever sits on the highlighted
+    /// cell (the one in front of you) wins, so E acts on the tile you're looking at; otherwise
+    /// the nearest, preferring things in front of you over things behind.
+    /// </summary>
     Interactable FindInteractable(out string prompt, out bool canUse)
     {
         prompt = null;
         canUse = false;
         Interactable best = null;
         float bestDist = float.MaxValue;
+
+        var grid = TerrainGrid.Instance;
+        Vector2Int playerCell = default, front = default;
+        if (grid != null)
+        {
+            playerCell = grid.WorldToCell(transform.position);
+            front = FrontCell(grid, playerCell);
+        }
 
         foreach (var col in Physics.OverlapSphere(transform.position + Vector3.up, interactRadius))
         {
@@ -262,6 +329,10 @@ public class SimpleIslandController : MonoBehaviour
             if (p == null) continue;
 
             float d = (col.ClosestPoint(transform.position) - transform.position).sqrMagnitude;
+            Vector3 to = it.transform.position - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > 0.01f && Vector3.Dot(to.normalized, transform.forward) < 0f) d += 4f; // behind you
+            if (grid != null && front != playerCell && grid.WorldToCell(it.transform.position) == front) d = -1f; // the highlighted tile
             if (d < bestDist) { bestDist = d; best = it; prompt = p; canUse = ok; }
         }
         return best;

@@ -225,7 +225,11 @@ public class TerrainGrid : MonoBehaviour
 
     public float WaterTopY(Vector2Int c) => water[c.x, c.y] * LevelHeight - WaterInset;
 
-    /// <summary>True if something stands on this cell (an object, the player) or it's anchored.</summary>
+    /// <summary>
+    /// True if something stands on this cell (an object) or it's anchored. The player never
+    /// blocks: you can stand on what you're shaping (the controller lifts you onto new ground,
+    /// and pushes you out of anything built on you).
+    /// </summary>
     public bool IsBlocked(Vector2Int c, out string reason)
     {
         reason = null;
@@ -235,8 +239,8 @@ public class TerrainGrid : MonoBehaviour
         var center = CellTop(c) + Vector3.up * 1f;
         foreach (var col in Physics.OverlapBox(center, new Vector3(0.42f, 0.98f, 0.42f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
         {
-            if (col == meshCollider) continue;
-            reason = col.CompareTag("Player") ? "You're standing there." : $"The {col.name} is in the way.";
+            if (col == meshCollider || col.CompareTag("Player")) continue;
+            reason = $"The {col.name} is in the way.";
             return true;
         }
         return false;
