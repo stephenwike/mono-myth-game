@@ -7,8 +7,8 @@
 | # | Question | Decision |
 |---|---|---|
 | 1 | Cosmology | **Decided: "You are not the first."** Doubts are forgotten Glimmers, Dreads are the fears that ended older worlds, the Hush is what's left. |
-| 2 | Release, not kill | **Decided as a direction:** Doubt, neglect, release and kindness are core considerations of battle, and **battle evolves through the game** around them (see *How battle evolves*). Exact mechanics stay open. |
-| 3 | Boss is the Glimmer | **Decided.** A Glimmer gated by a boss is that Glimmer, doubted. Releasing it brings it back. |
+| 2 | Release, not kill | **Direction, kept in ideation:** battle mechanics aren't being finished now; ideas are collected here and in COMBAT.md. Doubt, neglect, release and kindness are core considerations of battle, and **battle evolves through the game** around them (see *How battle evolves*). |
+| 3 | Boss is the Glimmer | **Decided (flexible).** A boss-gated Glimmer is that Glimmer **corrupted**: by doubt, despair, hate, or whatever fits that point in the story. Releasing it brings it back. |
 | 4 | Neglect pressure | **Folded into 2.** Neglect is one of the forces that shapes battle over time. |
 | 5 | Characters | **Decided, expanded:** Drifters, **plus other living demigods with their own domains** (some help, some harm), and later a **"populating your world" arc** with races and their figureheads. |
 | 6 | Tone | **Decided: very dark opening with a light at the end of the tunnel.** The game grows toward light and cute; villains and bosses keep dragging it back toward dark, and we hold on, sometimes barely. Reference feel: *Ori*. |
@@ -84,7 +84,7 @@ You don't kill a Doubt. You **release** it: you break through its fear long enou
 - Damage still works, so combat stays action-y. But **Wonder-based actions empty the bar faster** (Steam Burst's blinding light, Glimmer song, Bond abilities). Kindness is the efficient strategy, not just the nice one (PLAYBOOK: "kindness as strategy").
 - Visual language: released Doubts leave **a little light behind**, not a corpse.
 
-### How battle evolves (direction, decided)
+### How battle evolves (ideation)
 
 Doubt, neglect, release and kindness aren't one mechanic each. They are **forces that change the battleground as the game goes on**, so combat in Act IV plays differently from combat in the prologue. A first pass at the progression:
 
@@ -98,11 +98,19 @@ Doubt, neglect, release and kindness aren't one mechanic each. They are **forces
 | Act III | **Dread pressure**: Dreads change the rules of a fight (The Ending: things you build in battle crumble; The Pointless: damage doesn't count unless it's *for* someone). | Each Dread is a fear with its own logic |
 | Late | **Malicious demigods** fight with their own Glimmers and corrupt yours mid-fight; you win back your own with Bond. | The dark keeps pulling back |
 
-Exact mechanics are open; the principle is fixed: **each act adds a new way that care, neglect and Doubt shape the fight.**
+**Status: ideation.** We're not building these yet; add ideas here as they come. The principle is fixed: **each act adds a new way that care, neglect and Doubt shape the fight.**
 
 ### Big Doubts guard Glimmers: **the boss *is* the Glimmer** (decided)
 
-You asked that a new Glimmer only become available after you beat what guards it. Recommended twist: **the guardian *is* that Glimmer, doubted.**
+You asked that a new Glimmer only become available after you beat what guards it. The twist: **the guardian *is* that Glimmer, corrupted.**
+
+**What corrupted it should fit the story at that point**, not always "doubt":
+- **Doubt**: forgotten by an older god who gave up (the default; fits Act I and the cosmology).
+- **Despair**: it watched its world end and couldn't stop it (fits The Ending, Act III).
+- **Hate / rage**: it was used, taken, or betrayed, perhaps by a **malicious demigod** who takes Glimmers instead of making them (fits the rival demigod arc).
+- **Others as the story needs:** emptiness (The Pointless), recklessness (The Unbound).
+
+The corruption shapes the fight's feel and mechanics, and the release is the story beat.
 
 - The Doubt in the annex isn't guarding Loam's spark. **It's Loam**, forgotten by an older god. Releasing it brings Loam back, and Loam chooses to stay with you.
 - This keeps the pitch's rule ("you don't catch Glimmers; you create them from your growth"): you don't capture Loam, you **believe in it again**.

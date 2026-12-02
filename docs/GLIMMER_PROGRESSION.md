@@ -52,7 +52,9 @@ Next questions: do Soil and Stone build *different* things (Stone for walls/stru
 
 - Grid of 1 m cells, each with an integer ground level (0.5 m steps) and an optional water level.
 - One level is a step you can walk up; two or more is a wall.
-- **Regions** are revealed by Manifestation (the land rises in a wave). **Claim** is where you may build. A Manifestation can claim more than it reveals (e.g. the Hush gap), leaving room to build into.
+- **Wonder expands your domain; Loam expands the terrain.** Spending Wonder (Manifestation) grows your **domain**: the reach of your belief, where your Glimmers' powers work. In code this is the **claim**. Inside the domain, Loam physically makes and reshapes land (Heap, Outcrop, bridges over the Hush). So Wonder decides *how far* your world can go, and Loam decides *what's actually there*.
+- **Regions** are revealed by Manifestation (the land rises in a wave). A Manifestation can claim more domain than it reveals (e.g. the Hush gap), leaving empty domain for Loam to build into.
+- "Domain" is the same word other demigods use (ENEMY_AND_CHARACTERS.md): theirs are places that aren't yours, and the borders between domains are where you'll meet them.
 - **Look: open question.** The same data renders *blocky* (Minecraft-like columns) or *smooth* (gentle slopes between adjacent levels, cliffs kept). Toggle with **T** in play. PITCH §6.2 currently says "smooth finish, not cubes".
 
 ## Open questions

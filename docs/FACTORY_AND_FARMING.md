@@ -1,0 +1,161 @@
+# Factory & Farming
+
+*Design draft, Dec 2026. Builds on PITCH §6.3 (Automate), §6.4 (Tend), §7 (Wonder), PLAYBOOK §1 (smelter → Warmstone), and the decision that **terrain is a resource** (GLIMMER_PROGRESSION.md). Options with recommendations; nothing is decided until marked.*
+
+## What this layer is for
+
+The pitch's promise: *"You start doing everything by hand. By the end, a humming, glowing, Glimmer-run network does the chores while you chase the horizon."* And: *"the workforce and power grid are living characters you care for."*
+
+So the factory and farm are **not** a separate management game. They are:
+- **where your Glimmers live and work** when they're not adventuring with you,
+- **where materials become the things the world needs** (building materials, Manifestation components, gear, food),
+- **where care shows**: tended places glow; neglected ones gray and draw Doubts.
+
+The feel to aim for: **cozy and alive, never stressful.** Bottlenecks, never explosions; nothing gets raided (PITCH §6.3).
+
+> **Decided: production supports the story; it isn't the center.** You start farming and building early, because the opening teaches it, but it stays a supporting layer. The center is the world unfolding, your Glimmers, and the story. Production is how you *get* there: it makes the keys, components and comforts that open the next part of the world.
+
+---
+
+## How the opening teaches it
+
+**Decided:** the opening plot and its tutorials blend into basic farming and factory tutorials **as part of opening up the world**. There's no separate "base-building tutorial"; each production lesson is a story beat that unlocks the next piece of land.
+
+Rules for this:
+- **One new idea per beat**, always taught by needing it to move forward.
+- **Every lesson pays off in the world:** you farm because the altar needs it, you smelt because a door needs it, never "because the tutorial says so."
+- **By hand first, then hand it off.** You do each job yourself once; later, a Glimmer takes it over. That handoff *is* the automation tutorial, and it feels like trust, not a menu.
+- **Small warm acts in the dark.** The opening is dark (ENEMY_AND_CHARACTERS.md tone arc). The first seed you plant and the first warm hearth are the light at the end of the tunnel, so production starts as comfort, not commerce.
+- **Then it steps back.** Once the basics are taught, production runs mostly on its own in the background, and the game moves on to exploration, story and battles. You return to grow it when the world asks for more.
+
+| Opening beat (PLAYBOOK §1 + current slice) | Production lesson | What it unlocks |
+|---|---|---|
+| Wake; Ember warms the cold hearth | The hearth is home; Glimmers have a Hearth face | Light, Wonder counter |
+| Plant the one seed; Ember's heat grows it; harvest | **Farming**: plant, grow, harvest; harvest gives fiber + Wonder | First Wonder |
+| Burn brambles | **Gathering**: clearing gives Ash | The path out |
+| Spend Wonder at the altar; the meadow rises | **Wonder expands your domain** (Loam later expands the terrain within it) | Region 1 |
+| Rill joins; irrigate the crop plots | **Watering**, then **handing it off**: assign Rill to keep the plots watered while you go | Rill Lv2, the flooded trench |
+| Shrine gives the smelter blueprint; build it from fiber + Stone | **Placing a station** on the grid; **a recipe** | The smelter |
+| Assign Ember to the smelter; Stone → Warmstone | **Assigning a Glimmer to a job**; it runs while you walk away | Warmstone for the sealed door |
+| Loam joins; Dig and Heap | **Terrain is a resource**: dig for Soil/Stone, spend it to build | The Outcrop to the islet |
+| First kindled Glimmer at the hearth (end of slice or Act I) | **Growing the workforce** with Wonder | More hands, more songs |
+
+(The exact order will shift as the slice is reworked; the point is that each row is both a story step and a lesson.)
+
+---
+
+## Already settled (by the pitch or earlier decisions)
+
+| Fact | Source |
+|---|---|
+| **Many individual Glimmers per kind**, each with traits (*Diligent, Sleepy, Show-off, Anxious, Curious*) | PITCH §5 ("each individual Glimmer rolls traits"; "fewer bodies in the workforce") |
+| Glimmers are the **workforce and the power grid**; each kind's **Hearth face** is its job | PITCH §2, §6.3 |
+| **Mood**: overworked Glimmers tire and slow; happy ones sing and make Wonder | PITCH §5 |
+| **Terrain is a resource**: Dig gives Soil/Stone, building spends it | GLIMMER_PROGRESSION.md |
+| **Heirloom crops** reward hand-tending over automation | PITCH §6.4 |
+| **Neglect draws Doubts**; nothing is ever deleted | ENEMY_AND_CHARACTERS.md |
+| What you build **attracts Drifters** (e.g. an efficient factory line draws Ledger) | ENEMY_AND_CHARACTERS.md |
+| First chain: **Stone + fiber → smelter; Ember fuels it; Stone → Warmstone** | PLAYBOOK §1 |
+
+---
+
+## 1. Where new Glimmers come from (workforce)
+
+If there are many Glimmers of each kind, the player needs a way to get more.
+
+**Recommended: your first of each kind is a hero; more are kindled at the Hearth.**
+- **Hero Glimmers** (Ember, Rill, Loam...) are the named friends from the story: your party, with Bond and Instincts.
+- Once you have a hero of a kind, you can **kindle more of that kind at the hearth by spending Wonder**: belief made into new friends (PITCH §4: Glimmers come "from your growing belief"). Each new one rolls its own traits and gets a name.
+- New Glimmers are mostly **workers** but can join the party too. Some will surprise you.
+
+This makes **Wonder → workforce → production → Wonder** a loop, and keeps the story's "you make them" promise.
+
+| Option | Strength | Problem |
+|---|---|---|
+| **Kindle more with Wonder** *(recommended)* | Fits the cosmology; ties Wonder to growth | Must pace so the hearth doesn't become a vending machine |
+| Find more in the world | Exploration reward | "Catching" goes against "you make them" |
+| Released Doubts become workers | Beautiful kindness payoff | Better as a *special* source on top of kindling |
+
+**Released Doubts as a bonus source**: occasionally a released Doubt doesn't fade; it stays as a shy, new Glimmer. That's a natural follow-on to the combat prototype.
+
+## 2. How Glimmers work: jobs, not programming
+
+**Recommended: assign a Glimmer to a station; it works there on its own.**
+- Walk up to a station and assign a Glimmer (or let idle Glimmers pick jobs themselves).
+- **The station needs the right kind:** a smelter needs fire (Ember), a field needs water (Rill), tilling needs earth (Loam). That's the Hearth face from the pitch, made literal.
+- **The same stats as combat** decide how they work. One Glimmer, one personality, in every system:
+  - **Speed** → work rate, hauling speed.
+  - **Wisdom** → smarter job choices: hauls to the bottleneck, tends the plot about to wilt, takes breaks before it's exhausted.
+  - **Traits** add flavor: *Diligent* works longer, *Sleepy* naps on the job, *Show-off* works fast in bursts.
+- **Mood & rest:** Glimmers tire and need a den, food and play. Happy Glimmers sing while working, and **the singing makes Wonder** (PITCH §5). Care is the efficiency strategy, just like in battle.
+- **Instincts cross over** (PITCH §6.5): a Rill that learned *Guardian* in battle cools machines before they overheat.
+
+## 3. Logistics: how stuff moves
+
+**Recommended: start with Glimmers carrying things; add infrastructure as the world grows.**
+
+| Stage | How goods move | Notes |
+|---|---|---|
+| Early | **Glimmers haul by hand** between storage and stations | Cozy and readable; you *see* your friends working |
+| Mid | **Conveyor vines** (grown, not built; maybe Bloom) and **water channels** | Water channels are **dug with Loam and filled by Rill on the terrain grid we already have**. Water flowing to fields is literally the terrain system |
+| Late | Rails, Zap power lines, Mote "time-folds" | PITCH §6.3 |
+
+Why haulers first: it keeps the early game about characters, it's simple to build, and it makes the upgrade to vines and channels feel like a reward instead of a requirement.
+
+## 4. Placement: building on the grid
+
+**Recommended: stations and buildings snap to the same 1 m terrain grid.**
+- Same grid as Dig/Heap/Outcrop, so building and terraforming are one system (flatten land, then place a smelter on it).
+- Readable from the three-quarter camera; easy to plan layouts.
+- Placement costs materials (terrain is a resource: Stone, Warmstone, fiber...).
+
+## 5. Farming: the casual side
+
+**Recommended: simple, warm, and tied to every Glimmer.**
+- **Tilling**: Loam's Hearth face turns grass into soil plots (cells on the grid).
+- **Planting**: you plant by hand (seeds from harvests, Drifters, exploration).
+- **Watering**: by hand, or by Rill, or by **water channels** you dig and fill.
+- **Growth** happens over **in-game days** (needs a day/night clock). Ember's warmth speeds it; Bloom (later) more.
+- **Harvest** → food (Glimmer mood, cooking, festivals) and materials (fiber, oils, dyes for the factory).
+- **Heirloom**: crops you tend by hand each day can become Heirloom: better, and worth Wonder. Automation is good; your own hands are special.
+- **Neglect**: unwatered crops wilt and gray, and a wilting field draws a Wisp. Never destroyed, always recoverable.
+
+## 6. What it all produces (the reasons to build)
+
+| Output | Used for |
+|---|---|
+| **Building materials** (Stone → Warmstone, timber, glass...) | Better structures; Warmstone walls, bridges, homes for Drifters |
+| **Manifestation components** (Loam-Cores, Tide Pearls...) | Unfolding new regions (PITCH §7: Wonder **plus** a recipe) |
+| **Food** | Glimmer mood and rest, cooking, festivals |
+| **Gear & keys** | Field progress (PITCH: "the keys come from your factory and your friends") |
+| **Combo upgrades** | Battle skill trees fed by the factory (COMBAT.md) |
+| **Places that attract Drifters** | Story: what you build decides who comes |
+
+---
+
+## Proposed first prototype: `Factory_Sandbox`
+
+A small island plot where the first chain runs itself. Same approach as the Glimmer sandboxes: **build and tune the pieces in isolation first, then weave them into the Ember Isle slice** as the beats in the table above.
+
+1. **Day clock**: a fast day/night cycle (e.g. 4 real minutes per day) so farming has a rhythm.
+2. **Farm**: Loam tills soil cells; you plant fiber seeds; Rill (or you) waters; crops grow over a day; harvest fiber.
+3. **Smelter**: placed on the grid (costs Stone + fiber); assign an Ember; it turns Stone into **Warmstone** while fueled.
+4. **Storage chest** + **hauling**: an assigned Glimmer carries Stone from the chest to the smelter and Warmstone back.
+5. **Kindle**: spend Wonder at the hearth to make another Ember or Rill with random traits, to see a small workforce.
+6. **Mood**: Glimmers tire after a while, rest at a den, and sing (+Wonder) when rested and fed.
+7. **Neglect hook**: an unwatered plot wilts and grays (Doubt spawning stays a later step).
+
+**Success test:** *within ten minutes, you set up a small farm and smelter that keep running while you walk away, and it feels like your Glimmers are working, not machines.*
+
+---
+
+## Decisions for you
+
+*Decided:* production is a supporting layer, taught through the opening as part of opening the world (see above).
+
+1. **Workforce:** heroes plus more kindled with Wonder (and occasionally a released Doubt that stays)?
+2. **Jobs:** assign Glimmers to stations, with the same Speed/Wisdom/traits as combat?
+3. **Logistics:** Glimmers haul first; vines and water channels later?
+4. **Placement:** snap to the terrain grid?
+5. **Time:** a day/night clock now (needed for farming), seasons later?
+6. **Prototype scope:** is the `Factory_Sandbox` list above the right first slice, or should it be smaller (e.g. farming only)?
