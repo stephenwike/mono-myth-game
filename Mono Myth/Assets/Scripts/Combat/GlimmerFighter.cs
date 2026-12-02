@@ -8,7 +8,8 @@ using UnityEngine;
 ///   Wisdom (1–10) → reaction time (how often it re-thinks),
 ///                   target choice (interrupt the Weight, protect the player, set up Steam,
 ///                   finish weak foes; low Wisdom just picks the nearest),
-///                   dodging telegraphed slams, and heal timing (early and pre-emptive vs. late)
+///                   dodging telegraphed slams, heal timing (early and pre-emptive vs. late),
+///                   and starting a Glimmer song on its own when Doubts crowd the player
 ///
 /// The current decision is shown above its head (Intent) so the difference is visible.
 /// Outside combat it hands control back to GlimmerFollow.
@@ -29,6 +30,9 @@ public class GlimmerFighter : MonoBehaviour
     Combatant target, healTarget;
     Vector3 moveGoal;
     float nextDecision, nextAttack, nextHeal;
+    float singUntil;
+    Transform singAround;
+    float singSlotAngle; // where around you this Glimmer stands to sing (set in Awake)
     readonly HashSet<DoubtAI> rolledDodge = new HashSet<DoubtAI>();
     readonly HashSet<DoubtAI> willDodge = new HashSet<DoubtAI>();
 
@@ -50,6 +54,7 @@ public class GlimmerFighter : MonoBehaviour
         glimmer = GetComponent<Glimmer>();
         self = GetComponent<Combatant>();
         follow = GetComponent<GlimmerFollow>();
+        singSlotAngle = Random.Range(0f, 360f);
     }
 
     void Update()
@@ -75,6 +80,18 @@ public class GlimmerFighter : MonoBehaviour
             return;
         }
         if (follow != null) follow.enabled = false;
+
+        if (Time.time < singUntil && singAround != null)
+        {
+            // Gather close and sing: no attacks while the song is forming
+            Intent = "Singing";
+            Vector3 slot = singAround.position + Quaternion.Euler(0f, singSlotAngle, 0f) * Vector3.forward * 1.3f;
+            Vector3 sp = Vector3.MoveTowards(transform.position, new Vector3(slot.x, transform.position.y, slot.z), MoveSpeed * 1.5f * Time.deltaTime);
+            sp.y = Mathf.Lerp(sp.y, ground + Hover + 0.4f + Mathf.Sin(Time.time * 8f) * 0.2f, 6f * Time.deltaTime);
+            transform.position = sp;
+            if (Random.value < 0.15f) Fx.Burst(transform.position, new Color(1f, 0.9f, 0.6f), 2);
+            return;
+        }
 
         if (Time.time >= nextDecision)
         {
@@ -111,6 +128,14 @@ public class GlimmerFighter : MonoBehaviour
         foreach (var d in Combatant.Living(Team.Doubt))
             if (Combatant.FlatDistance(d.transform.position, anchor) < EngageRange) return true;
         return false;
+    }
+
+    /// <summary>Stop fighting, gather near `around`, and sing (CombatDirector.TrySing).</summary>
+    public void BeginSinging(Transform around, float seconds)
+    {
+        singAround = around;
+        singUntil = Time.time + seconds;
+        healTarget = null;
     }
 
     /// <summary>Fire a combo-strength bolt right now (player-called combos).</summary>
@@ -173,7 +198,18 @@ public class GlimmerFighter : MonoBehaviour
             }
         }
 
-        // 3. Choose a target
+        // 3. Wise Glimmers start a song on their own when Doubts crowd around you
+        var director = CombatDirector.Instance;
+        if (director != null && player != null && Wis01 >= 0.55f && director.SongReadyIn <= 0f)
+        {
+            int crowding = 0;
+            foreach (var d in doubts)
+                if (Combatant.FlatDistance(d.transform.position, player.transform.position) <= 5f) crowding++;
+            if (crowding >= 2 && Random.value < Wis01 * 0.35f && director.TrySing(player.transform, glimmer.glimmerName))
+                return;
+        }
+
+        // 4. Choose a target
         if (doubts.Count == 0) { target = null; Intent = ""; return; }
 
         DoubtAI pick;

@@ -56,4 +56,11 @@ Success test: *with the same team, raising Wisdom visibly changes how the fight 
 **Wisdom** → reaction time (1.0–0.12 s between decisions); chance to dodge a telegraphed slam (10–95%); targeting (low = nearest, high = interrupt the Weight / protect you / set up Steam / finish weak foes); heal timing (low heals at 30% HP, high at 65% and pre-heals allies standing in a slam circle).
 Each Glimmer shows its current intent above its head; wave stats (clear time, damage taken, Steam Bursts, interrupts) let you compare settings on the same wave.
 
-Not yet: Instincts, leveling into stats, more combos, terrain use in combat, enemy variety, what defeating a Doubt *means*.
+### Release and Glimmer song (Act I battle stage, see ENEMY_AND_CHARACTERS.md)
+
+- The bar over a Doubt is its **Doubt**. Emptying it **releases** the Doubt: it brightens, rises, sighs, and leaves a **mote of light** (touch it: small heal + Wonder).
+- **Wonder beats force:** Wonder effects (Glimmer song, Steam Burst's light) empty Doubt **1.5×** faster than hits, shown as gold numbers.
+- **Glimmer song (G / left trigger, 12 s cooldown):** nearby Glimmers gather and sing for 1.2 s (no attacks), then a warm **song field** forms around you for 6 s. Radius and strength grow with the number of singers. Inside it, Doubts are soothed over time and **can't attack** (wind-ups are cancelled); **Wisps refuse to enter**.
+- **Wise Glimmers start songs themselves** (Wisdom ≥ 6) when two or more Doubts crowd you.
+
+Not yet: Instincts, leveling into stats, more combos, terrain use in combat, neglect shaping the field, released Doubts helping.

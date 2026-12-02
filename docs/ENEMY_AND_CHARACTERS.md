@@ -182,7 +182,7 @@ The first Drifter should arrive soon after the first Manifestation (Act I), so t
 
 ## Proposed prototype tie-ins (no code yet)
 
-- **Combat:** relabel the Doubt health bar as *Doubt*; "dispelled" becomes **Released** (light left behind, a sigh). Add one Wonder verb (Glimmer song) that empties Doubt faster.
+- **Combat:** ✅ *Prototyped:* Doubt bar, **Release** (light left behind, a sigh), Wonder 1.5× vs force, **Glimmer song**. See COMBAT.md.
 - **Slice:** the annex Doubt *is* Loam. Releasing it turns it into Loam, instead of revealing a separate spark.
 - **Neglect:** an untended crop plot slowly grays and spawns a Wisp.
 - **First Drifter:** build a lighthouse-like structure (once building exists) → The Keeper arrives.

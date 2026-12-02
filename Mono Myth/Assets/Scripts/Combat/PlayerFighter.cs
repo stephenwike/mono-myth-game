@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 /// The demigod's own combat verbs.
 ///   Space / J / East  — swing (arc in front of you)
 ///   C / North         — call a combo when the meter is full (Ember + Rill → Steam Burst)
+///   G / Left trigger  — ask nearby Glimmers to sing (a Wonder patch that soothes Doubts)
 /// Movement stays with SimpleIslandController; it's paused while you're down.
 /// </summary>
 [RequireComponent(typeof(Combatant))]
@@ -38,6 +39,9 @@ public class PlayerFighter : MonoBehaviour
 
         if (swing && Time.time >= nextSwing) Swing();
         if (combo) CombatDirector.Instance?.TryCallCombo(transform);
+
+        bool sing = (kb != null && kb.gKey.wasPressedThisFrame) || (pad != null && pad.leftTrigger.wasPressedThisFrame);
+        if (sing) CombatDirector.Instance?.TrySing(transform);
     }
 
     void Swing()

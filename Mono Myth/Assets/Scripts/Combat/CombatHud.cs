@@ -93,6 +93,9 @@ public class CombatHud : MonoBehaviour
             full ? Color.Lerp(new Color(1f, 0.9f, 0.4f), Color.white, Mathf.PingPong(Time.time * 3f, 1f)) : new Color(0.9f, 0.75f, 0.3f));
         GUI.Label(new Rect(meter.x, meter.y - 22, mw, 20),
             full ? "<b>COMBO READY: [C] Steam Burst</b>" : "Combo meter", label);
+        float songIn = dir.SongReadyIn;
+        GUI.Label(new Rect(meter.x, meter.y + 16, mw, 20),
+            songIn <= 0f ? "<b><color=#FFE08A>[G] Sing: ready</color></b>" : $"[G] Sing in {songIn:0}s", label);
 
         // ---- Wave stats + controls (top right) ----
         var s = dir.stats;
@@ -100,12 +103,12 @@ public class CombatHud : MonoBehaviour
         Fill(new Rect(px - 10, 10, 360, showPanel ? 330 : 150), new Color(0f, 0f, 0f, 0.4f));
         string now = dir.WaveActive ? $"{Time.time - s.start:0.0}s" : "between waves";
         string last = s.lastClearSeconds >= 0
-            ? $"Last clear: <b>{s.lastClearSeconds:0.0}s</b> · dmg taken {s.lastDamageTaken:0} · steam {s.lastSteamBursts} · interrupts {s.lastInterrupts}"
+            ? $"Last wave: <b>{s.lastClearSeconds:0.0}s</b> · dmg {s.lastDamageTaken:0} · steam {s.lastSteamBursts} · songs {s.lastSongs} · interrupts {s.lastInterrupts}"
             : "Last clear: n/a";
         GUI.Label(new Rect(px, 14, 350, 22), $"<b>Wave {s.wave}</b>  ({now})", panel);
-        GUI.Label(new Rect(px, 36, 350, 22), $"Damage taken {s.damageTaken:0} · Steam {s.steamBursts} · Interrupts {s.interrupts}", small);
+        GUI.Label(new Rect(px, 36, 350, 22), $"Dmg taken {s.damageTaken:0} · Released {s.released} · Steam {s.steamBursts} · Songs {s.songs}", small);
         GUI.Label(new Rect(px, 56, 350, 40), last, small);
-        GUI.Label(new Rect(px, 96, 350, 44), "<i>Space attack · C combo · N restart wave · Tab panel · F5 reset</i>", small);
+        GUI.Label(new Rect(px, 96, 350, 44), "<i>Purple bar = Doubt: empty it to Release. Gold numbers = Wonder.\nSpace attack · C combo · G sing · N wave · Tab panel</i>", small);
 
         if (!showPanel) return;
 

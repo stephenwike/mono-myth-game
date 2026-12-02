@@ -5,7 +5,8 @@ using UnityEngine;
 ///   Wisp   — quick, fragile; short wind-up then a lunge at one target.
 ///   Weight — slow, heavy; long wind-up with a red ground circle, then slams everything inside.
 /// Enough damage during a wind-up interrupts it, which is what high-Wisdom Glimmers aim for.
-/// Blinded Doubts (Steam Burst) can't start attacks.
+/// Blinded Doubts (Steam Burst) can't start attacks. Inside a Glimmer song nobody can attack
+/// (wind-ups are soothed away), and Wisps refuse to enter it at all.
 /// </summary>
 [RequireComponent(typeof(Combatant))]
 public class DoubtAI : MonoBehaviour
@@ -64,10 +65,20 @@ public class DoubtAI : MonoBehaviour
                     break;
                 }
                 if (target == null) break;
+
+                // Song: Wisps can't bear to look at it and back away; nobody attacks inside it
+                bool soothed = SongField.Covers(transform.position);
+                var song = kind == Kind.Wisp ? SongField.NearestThreatening(transform.position, 1f) : null;
+                if (song != null)
+                {
+                    Move(transform.position - song.transform.position, MoveSpeed * 0.8f);
+                    break;
+                }
+
                 Vector3 to = target.transform.position - transform.position;
                 to.y = 0f;
                 if (to.magnitude > AttackRange * 0.9f) Move(to.normalized, MoveSpeed);
-                if (to.magnitude <= AttackRange && Time.time >= nextAttack) StartWindUp();
+                if (!soothed && to.magnitude <= AttackRange && Time.time >= nextAttack) StartWindUp();
                 break;
 
             case State.WindUp:
@@ -77,7 +88,12 @@ public class DoubtAI : MonoBehaviour
                 if (telegraph != null)
                     telegraph.GetComponent<Renderer>().material.color = Color.Lerp(new Color(0.6f, 0.1f, 0.1f), new Color(1f, 0.2f, 0.2f), Mathf.PingPong(Time.time * 6f, 1f));
 
-                if (self.staggerDamage >= StaggerThreshold)
+                if (SongField.Covers(transform.position))
+                {
+                    CombatHud.Popup(transform.position + Vector3.up * (self.barHeight + 0.6f), "Soothed", new Color(1f, 0.9f, 0.6f));
+                    EndWindUp(recover: 1f);
+                }
+                else if (self.staggerDamage >= StaggerThreshold)
                 {
                     CombatHud.Popup(transform.position + Vector3.up * (self.barHeight + 0.6f), "Interrupted!", new Color(1f, 0.9f, 0.4f));
                     if (CombatDirector.Instance != null) CombatDirector.Instance.stats.interrupts++;

@@ -112,6 +112,42 @@ public class Combatant : MonoBehaviour
         if (hp <= 0f) GoDown();
     }
 
+    /// <summary>
+    /// Wonder, not force: calm a Doubt (song, Steam's light, kindness). Empties the Doubt bar
+    /// faster than damage and doesn't stagger. Shown in gold.
+    /// </summary>
+    public void Soothe(float amount, Combatant source)
+    {
+        if (IsDown || amount <= 0f) return;
+        amount *= WonderMultiplier;
+        hp = Mathf.Max(0f, hp - amount);
+        CombatHud.Popup(transform.position + Vector3.up * (barHeight + 0.3f), Mathf.RoundToInt(amount).ToString(), new Color(1f, 0.85f, 0.4f));
+        if (team == Team.Doubt && source != null && source.team == Team.Party) CombatDirector.Instance?.AddMeter(amount);
+        if (hp <= 0f) GoDown();
+    }
+
+    /// <summary>How much more effective Wonder is than force against Doubts.</summary>
+    public const float WonderMultiplier = 1.5f;
+
+    /// <summary>Soothe that arrives in small per-frame amounts (songs); popups are batched.</summary>
+    public void SootheOverTime(float amount, Combatant source)
+    {
+        if (IsDown || amount <= 0f) return;
+        amount *= WonderMultiplier;
+        hp = Mathf.Max(0f, hp - amount);
+        pendingSoothePopup += amount;
+        if (Time.time >= nextSoothePopup && pendingSoothePopup >= 1f)
+        {
+            CombatHud.Popup(transform.position + Vector3.up * (barHeight + 0.3f), Mathf.RoundToInt(pendingSoothePopup).ToString(), new Color(1f, 0.85f, 0.4f));
+            pendingSoothePopup = 0f;
+            nextSoothePopup = Time.time + 0.4f;
+        }
+        if (team == Team.Doubt && source != null && source.team == Team.Party) CombatDirector.Instance?.AddMeter(amount);
+        if (hp <= 0f) GoDown();
+    }
+
+    float pendingSoothePopup, nextSoothePopup;
+
     public void Heal(float amount)
     {
         if (IsDown || amount <= 0f) return;
@@ -127,7 +163,7 @@ public class Combatant : MonoBehaviour
         burnUntil = wetUntil = 0f;
         if (team == Team.Doubt)
         {
-            CombatDirector.Instance?.OnDispelled(this);
+            CombatDirector.Instance?.OnReleased(this);
         }
         else
         {
