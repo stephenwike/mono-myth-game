@@ -7,6 +7,7 @@ Cozy-epic adventure / sandbox / automation / life-sim / tactical RPG hybrid.
 - [docs/PLAYBOOK.md](docs/PLAYBOOK.md) — playable loops and scene scripts
 - [docs/GLIMMER_PROGRESSION.md](docs/GLIMMER_PROGRESSION.md) — Glimmer leveling, tools, and how Glimmers gate the story
 - [docs/COMBAT.md](docs/COMBAT.md) — real-time party combat direction (supersedes PITCH §6.5)
+- [docs/ENEMY_AND_CHARACTERS.md](docs/ENEMY_AND_CHARACTERS.md) — what Doubts and Dreads are, and how characters arrive (draft)
 
 ## POC
 - [poc/ember-isle.html](poc/ember-isle.html) — browser gray-box of the opening (open in any browser)
