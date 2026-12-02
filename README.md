@@ -24,6 +24,7 @@ Use the **Mono Myth → Scenes** menu. Each item creates its scene under `Assets
 | **Ember Isle (slice)** | The integrated story slice (also what an empty scene builds) |
 | **Sandbox - Ember / Rill / Loam** | One Glimmer on a big flat test plot with labeled features for each ability. Develop abilities in isolation here. |
 | **Sandbox - All Glimmers** | Same plot, whole party |
+| **Combat Prototype** | Real-time party combat: you + Ember + Rill vs. Doubt waves, with live Speed/Wisdom sliders. See [docs/COMBAT.md](docs/COMBAT.md) |
 
 Sandbox debug keys: **[ / ]** active Glimmer level down/up · **M** +20 Soil +10 Stone · **B** respawn brambles · **F5** reset. A sandbox's starting Glimmers, level and Soil are set on its `GlimmerSandbox` component.
 
@@ -37,6 +38,7 @@ Sandbox debug keys: **[ / ]** active Glimmer level down/up · **M** +20 Soil +10
 | `Levels/` | `LevelBootstrap` base; `EmberIsleBootstrap` (the slice), `GlimmerSandbox` + `SandboxDebug` |
 | `Glimmers/` | `Glimmer` (Field tools / Hearth / Battle, XP + levels), `GlimmerTool` + per-Glimmer tools, `GlimmerLibrary` (add new Glimmers here), follow behavior |
 | `Interaction/` | `Interactable` base + world objects (bramble, hearth, crop plot, spark, boss gate, story beat, bloom) |
+| `Combat/` | `Combatant` (health, elements, Steam reactions), `GlimmerFighter` (stat-driven AI), `DoubtAI`, `PlayerFighter`, `CombatDirector` (waves, combos), `CombatHud` |
 | `World/` | `TerrainGrid`: editable cell terrain + water, blocky/smooth meshing, Manifestation reveal |
 | `Player/` | Controller: movement, Glimmer party, interaction |
 | `Systems/` | `GameSetup` (shared player/camera/systems), Wonder, `Inventory` (terrain is a resource), Manifestation altar, camera, HUD, `Fx`, `Shapes` |

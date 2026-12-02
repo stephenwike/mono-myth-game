@@ -31,7 +31,7 @@
 - What does defeating a Doubt look like, given what Doubts *are*? (Depends on enemy design.)
 - How do stats grow: per-Glimmer stat curves, player-assigned points, skill trees, or a mix?
 
-## First prototype (proposed)
+## First prototype (built: `Scenes/Combat_Prototype`)
 
 A standalone combat scene: the demigod + Ember + Rill vs. a few Doubts on a small terrain plot.
 - Real-time movement and a basic attack for the player.
@@ -40,3 +40,20 @@ A standalone combat scene: the demigod + Ember + Rill vs. a few Doubts on a smal
 - Debug sliders for Speed and Wisdom so the behavioral difference can be *seen* side by side.
 
 Success test: *with the same team, raising Wisdom visibly changes how the fight plays out.*
+
+### What's in it
+
+| Piece | Behavior |
+|---|---|
+| **You** | Space/J swing (arc), C calls a combo when the meter is full |
+| **Ember** (AI) | Fire bolts set targets **Burning**; fire on a **Wet** target → **Steam Burst** |
+| **Rill** (AI) | Water bolts make targets **Wet** (and douse Burning); heals allies |
+| **Wisp** Doubt | Fast and fragile; short wind-up, then a lunge |
+| **The Weight** Doubt | Slow and heavy; 1.4 s wind-up with a red ground circle, then a 30-damage slam. Enough damage during the wind-up **interrupts** it |
+| **Steam Burst** | Area damage + **Blind** (Doubts can't start attacks). Player-called version is bigger |
+
+**Speed** → move speed (2–8 m/s), attack cooldown (2.2–0.6 s), heal cooldown.
+**Wisdom** → reaction time (1.0–0.12 s between decisions); chance to dodge a telegraphed slam (10–95%); targeting (low = nearest, high = interrupt the Weight / protect you / set up Steam / finish weak foes); heal timing (low heals at 30% HP, high at 65% and pre-heals allies standing in a slam circle).
+Each Glimmer shows its current intent above its head; wave stats (clear time, damage taken, Steam Bursts, interrupts) let you compare settings on the same wave.
+
+Not yet: Instincts, leveling into stats, more combos, terrain use in combat, enemy variety, what defeating a Doubt *means*.
