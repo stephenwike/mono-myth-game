@@ -27,7 +27,7 @@ Use the **Mono Myth → Scenes** menu. Each item creates its scene under `Assets
 | **Ember Isle (slice)** | The integrated story slice (also what an empty scene builds) |
 | **Sandbox - Ember / Rill / Loam** | One Glimmer on a big flat test plot with labeled features for each ability. Develop abilities in isolation here. |
 | **Sandbox - All Glimmers** | Same plot, whole party |
-| **Factory Sandbox** | Farming + the first production chain: till, plant, water, harvest fiber; dig Stone; build a smelter; kindle Glimmers with Wonder and give them jobs; day/night. A quest walks you through it. See [docs/FACTORY_AND_FARMING.md](docs/FACTORY_AND_FARMING.md) |
+| **Factory Sandbox** | Farming + the first production chain: till, plant, water, harvest fiber; dig Stone; build workshops (smelter, kitchen, quarry); irrigation, Sunroot and Meals; kindle Glimmers with Wonder and give them jobs; day/night; locked jobs for Glimmers you haven't met. Two quests walk you through it. See [docs/FACTORY_AND_FARMING.md](docs/FACTORY_AND_FARMING.md) |
 | **Combat Prototype** | Real-time party combat: you + Ember + Rill vs. Doubt waves, with live Speed/Wisdom sliders. See [docs/COMBAT.md](docs/COMBAT.md) |
 
 Sandbox debug keys: **[ / ]** active Glimmer level down/up · **F2** +20 Soil +10 Stone · **B** respawn brambles · **F5** reset. A sandbox's starting Glimmers, level and Soil are set on its `GlimmerSandbox` component.
@@ -44,7 +44,7 @@ Sandbox debug keys: **[ / ]** active Glimmer level down/up · **F2** +20 Soil +1
 | `Levels/` | `LevelBootstrap` base; `EmberIsleBootstrap` (the slice), `GlimmerSandbox` + `SandboxDebug`, `CombatSandbox`, `FactorySandbox` |
 | `Glimmers/` | `Glimmer` (Field tools / Hearth / Battle, XP + levels), `GlimmerTool` + per-Glimmer tools, `GlimmerLibrary` (add new Glimmers here), follow behavior |
 | `Interaction/` | `Interactable` base + world objects (bramble, hearth, crop plot, spark, boss gate, story beat, bloom) |
-| `Factory/` | `DayClock`, `Worker` (kindled Glimmers: jobs, energy, traits, songs), `Station` base + `Smelter`, `StorageChest` (haulers), `WateringPost`; `FarmPlot`, `Den`, `BuildMode` |
+| `Factory/` | `DayClock`, `Worker` (kindled Glimmers: jobs, energy, traits, songs), `Station` base + `Workshop` (runs a `Recipe` from `Recipes`), `StorageChest` (haulers), `WateringPost`; `FarmPlot`, `Den`, `BuildMode` |
 | `Combat/` | `Combatant` (health, elements, Steam reactions), `GlimmerFighter` (stat-driven AI), `DoubtAI`, `PlayerFighter`, `CombatDirector` (waves, combos), `CombatHud` |
 | `World/` | `TerrainGrid`: editable cell terrain + water, blocky/smooth meshing, Manifestation reveal |
 | `Player/` | Controller: movement, Glimmer party, interaction |

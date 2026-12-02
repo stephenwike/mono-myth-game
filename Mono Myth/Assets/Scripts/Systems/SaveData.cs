@@ -82,7 +82,10 @@ public class StationState
 {
     public string type;
     public Vector3 pos;
-    public int stone, warmstone;
+    public int stone, warmstone;          // old saves (before workshops): a smelter's contents
+    public string recipe;                 // Workshop: which recipe
+    public List<ResCount> inputs = new List<ResCount>();
+    public List<ResCount> outputs = new List<ResCount>();
 }
 
 [Serializable]
@@ -91,6 +94,7 @@ public class PlotState
     public Vector3 pos;
     public bool planted, ripe, wilted, handTended;
     public float growth, waterLeft, dryDays;
+    public int crop;                      // FarmPlot.CropKind
 }
 
 [Serializable]
@@ -100,6 +104,7 @@ public class WorkerState
     public int element, trait, speed, wisdom;
     public Color color;
     public float energy;
+    public bool fed;
     public Vector3 pos;
     public bool hasJob;
     public string jobType;

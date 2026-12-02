@@ -18,15 +18,19 @@ public static class ResourceInfo
         { Res.Soil, new Info { name = "Soil", color = new Color(0.55f, 0.4f, 0.26f),
             what = "Loose earth from the upper ground.", from = "Loam: Dig (above the stone line)", usedFor = "Heap, Outcrop, dens, watering posts, chests" } },
         { Res.Stone, new Info { name = "Stone", color = new Color(0.6f, 0.6f, 0.64f),
-            what = "Bedrock from the bottom metre of the land.", from = "Loam: Dig deep (a quarry)", usedFor = "Building (counts as earth), the smelter, Warmstone" } },
+            what = "Bedrock from the bottom metre of the land.", from = "Loam: Dig deep (a quarry)", usedFor = "Building (counts as earth), smelters, kitchens, Warmstone" } },
         { Res.Ash, new Info { name = "Ash", color = new Color(0.45f, 0.43f, 0.42f),
             what = "What's left when Ember burns brambles.", from = "Ember: Kindle, burning brambles", usedFor = "Nothing yet (future: fertilizer)" } },
         { Res.Seed, new Info { name = "Fiber seed", color = new Color(0.62f, 0.45f, 0.25f),
             what = "A seed for fiber plants.", from = "Harvesting crops (2 each)", usedFor = "Planting in tilled plots" } },
         { Res.Fiber, new Info { name = "Fiber", color = new Color(0.88f, 0.86f, 0.55f),
-            what = "Tough plant fiber.", from = "Harvesting crops (Heirloom crops give more)", usedFor = "The smelter, dens" } },
+            what = "Tough plant fiber.", from = "Harvesting crops (Heirloom crops give more)", usedFor = "Smelters, kitchens, quarries, dens" } },
         { Res.Warmstone, new Info { name = "Warmstone", color = new Color(1f, 0.55f, 0.25f),
             what = "Stone that kept some of Ember's fire. Warm to the touch, forever.", from = "Smelting Stone with fire", usedFor = "Warm walls, bridges, homes for Drifters (coming)" } },
+        { Res.Sunroot, new Info { name = "Sunroot", color = new Color(1f, 0.62f, 0.2f),
+            what = "A round orange root that tastes like a warm afternoon. Plant one to grow more.", from = "Farm plots planted with Sunroot ([X] on an empty plot)", usedFor = "Planting, cooking Meals at a kitchen" } },
+        { Res.Meal, new Info { name = "Meal", color = new Color(0.95f, 0.8f, 0.45f),
+            what = "Roasted Sunroot. A Glimmer that eats before bed works longer and sings more.", from = "A kitchen (Sunroot + fire)", usedFor = "Dens serve one to each Glimmer that sleeps there" } },
     };
 
     public static Info Get(string id) =>

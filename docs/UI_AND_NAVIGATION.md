@@ -39,7 +39,7 @@
 | — Inventory | Resource tiles; hover for what it is, where it comes from, what it's for |
 | — Codex | Glimmers / World / Doubts / Resources / How it works; unlocks on first meeting; "new" until read |
 | — Options | Interface size, terrain look, toggles for compass, pip map, quest box, world markers, pickup notes |
-| **Quests** | Ember Isle: *First Light* (the whole slice, 9 steps). Factory sandbox: *Hands to Spare* (13 steps) |
+| **Quests** | Ember Isle: *First Light* (the whole slice, 9 steps). Factory sandbox: *Hands to Spare* (13 steps), *A Working Island* (7 steps, untracked at start) |
 | **Domain on the map** | Land in your domain, its gold edge, domain over the Hush (where Outcrop can build), land beyond it (dimmed) |
 
 Debug keys moved to F-keys so letters are free for the Mythbook: **F2** materials, **F3** +10 Wonder (factory), **F5** reset.
@@ -52,12 +52,12 @@ Debug keys moved to F-keys so letters are free for the Mythbook: **F2** material
 | **Autosave** | At dawn, after a Manifestation, after each quest step, and on quit. At most every 20 s, never during a cinematic or right after loading. **F6** quick-saves to the autosave slot |
 | **Saves page** (Mythbook) | Thumbnail, title, details; Save / Load / Delete (Load, Delete and overwriting ask for a second click) |
 | **Loading** | Reloads the save's scene (its bootstrap rebuilds the level), then lays the saved state over it behind a short "Remembering…" fade |
-| **What's saved** | Terrain (levels, water, regions, domain, look), inventory, Wonder, party (levels, XP, Bond, tool, active), player position, day + time, level objects, built stations / plots / dens, kindled Glimmers (name, trait, stats, energy, job), Smelter contents, quest steps, tracked quest, waypoint, Codex (found + read), factory stats |
+| **What's saved** | Terrain (levels, water, regions, domain, look), inventory, Wonder, party (levels, XP, Bond, tool, active), player position, day + time, level objects, built stations / plots / dens, kindled Glimmers (name, trait, stats, energy, fed, job), workshop recipe + contents, crop kind per plot, quest steps, tracked quest, waypoint, Codex (found + read), factory stats |
 | **Level objects** | Anything interactable that existed when the level was built is matched by type + starting position: the save records whether it's still there, whether it's active, and its own state (`ISaveState`: altar manifested, story heard, crop growing, boss defeated) |
 | **Opt-out** | A level can refuse saving (`LevelBootstrap.AllowSaving`); the combat prototype does (never save mid-battle). Loading still works there |
 | **Options** | Not in saves: kept in PlayerPrefs between sessions |
 
-Not saved yet: a worker's in-progress errand (it starts fresh), crop timers in the old slice crop plot (a growing crop restarts its growth), Instincts (not built). Saves are tied to the level's layout: if a level's code changes where things start, old saves of that level lose those objects' state.
+Saves from before workshops (with a "Smelter" station) load as the smelter recipe. Not saved yet: a worker's in-progress errand (it starts fresh), crop timers in the old slice crop plot (a growing crop restarts its growth), Instincts (not built). Saves are tied to the level's layout: if a level's code changes where things start, old saves of that level lose those objects' state.
 
 ## Later ideas (not decided)
 

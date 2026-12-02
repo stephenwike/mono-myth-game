@@ -10,6 +10,8 @@ public static class Res
     public const string Seed = "Seed";   // fiber seeds: plant in tilled soil
     public const string Fiber = "Fiber"; // harvested from the farm
     public const string Warmstone = "Warmstone"; // Stone smelted with Ember's fire
+    public const string Sunroot = "Sunroot"; // a crop: food, and its own seed
+    public const string Meal = "Meal";       // Sunroot cooked at a kitchen: feeds Glimmers
 }
 
 /// <summary>

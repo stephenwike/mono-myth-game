@@ -3,11 +3,12 @@ using UnityEngine;
 
 /// <summary>
 /// Where everything you gather lives (it's your inventory, so every chest shares it).
-/// Any kind of Glimmer can be a hauler here. Haulers keep the smelters fed, carry Warmstone
-/// back, harvest ripe crops and replant them. Logistics stage 1: Glimmers carry things by hand.
+/// Any kind of Glimmer can be a hauler here. Haulers keep every workshop fed (Stone to the
+/// smelter, Sunroot to the kitchen), carry what they make back home, harvest ripe crops and
+/// replant them. Logistics stage 1: Glimmers carry things by hand.
 ///
 /// Wisdom shows in what they pick: wise haulers go to the bottleneck first (a starving
-/// smelter) and leave hand-tended crops for you to harvest (that's how Heirlooms happen);
+/// workshop) and leave hand-tended crops for you to harvest (that's how Heirlooms happen);
 /// foolish ones take whatever is closest, Heirlooms and all.
 /// </summary>
 public class StorageChest : Station
@@ -44,15 +45,20 @@ public class StorageChest : Station
         var options = new List<Option>();
         bool wise = Random.value < w.Wis01;
 
-        // Smelters: feed the hungry ones, empty the full ones
-        foreach (var s in FindObjectsByType<Smelter>())
+        // Workshops: feed the hungry ones, empty the full ones
+        foreach (var s in Workshop.AllWorkshops)
         {
             if (Far(s.transform)) continue;
-            var smelter = s;
-            if (smelter.Stone < 3 && inv.Count(Res.Stone) > 0)
-                options.Add(new Option { score = smelter.Stone == 0 ? 6f : 3f, plan = x => DeliverStone(x, smelter) });
-            if (smelter.Warmstone > 0)
-                options.Add(new Option { score = 2f + smelter.Warmstone * 0.4f, plan = x => CollectWarmstone(x, smelter) });
+            var ws = s;
+            foreach (var (r, n) in ws.Recipe.inputs)
+            {
+                string res = r;
+                int keep = r == Res.Sunroot ? 2 : 0; // wise haulers keep a couple of Sunroot back for planting
+                if (ws.In(res) < n * 2 && inv.Count(res) > (wise ? keep : 0))
+                    options.Add(new Option { score = ws.In(res) < n ? 6f : 3f, plan = x => Deliver(x, ws, res) });
+            }
+            if (ws.OutputTotal > 0)
+                options.Add(new Option { score = 2f + ws.OutputTotal * 0.4f + (ws.OutputTotal >= Workshop.OutputCap ? 3f : 0f), plan = x => Collect(x, ws) });
         }
 
         // Farm: harvest ripe crops, plant empty plots
@@ -66,7 +72,7 @@ public class StorageChest : Station
                 if (wise && plot.HandTended) score = -100f; // leave Heirlooms for your hands
                 options.Add(new Option { score = score, plan = x => HarvestAndReplant(x, plot) });
             }
-            else if (!plot.Planted && inv.Count(Res.Seed) > 0)
+            else if (!plot.Planted && inv.Count(plot.SeedRes) > 0)
             {
                 options.Add(new Option { score = 1.5f, plan = x => FetchSeedAndPlant(x, plot) });
             }
@@ -92,43 +98,50 @@ public class StorageChest : Station
 
     // ------------------------------------------------------------ hauling plans
 
-    void DeliverStone(Worker w, Smelter smelter)
+    void Deliver(Worker w, Workshop ws, string res)
     {
+        string name = ResourceInfo.Get(res).name;
         w.Enqueue(new WorkStep
         {
-            intent = "Fetching Stone", where = () => WorkSpot(w), work = 0.5f,
+            intent = $"Fetching {name}", where = () => WorkSpot(w), work = 0.5f,
             done = () =>
             {
-                int n = Mathf.Min(4, Inventory.Instance.Count(Res.Stone));
-                if (n > 0 && Inventory.Instance.TrySpend(Res.Stone, n)) w.Carry(Res.Stone, n);
+                int n = Mathf.Min(4, Inventory.Instance.Count(res));
+                if (n > 0 && Inventory.Instance.TrySpend(res, n)) w.Carry(res, n);
             },
         });
         w.Enqueue(new WorkStep
         {
-            intent = "Carrying Stone to the smelter",
-            where = () => smelter != null ? smelter.WorkSpot(w) + Vector3.right * 0.5f : w.transform.position,
+            intent = $"Carrying {name} to the {ws.stationName.ToLower()}",
+            where = () => ws != null ? ws.WorkSpot(w) + Vector3.right * 0.5f : w.transform.position,
             work = 0.5f,
-            stillValid = () => smelter != null && w.CarryCount > 0,
+            stillValid = () => ws != null && w.CarryCount > 0,
             done = () =>
             {
                 int carried = w.TakeCarry();
-                int left = carried - smelter.AddStone(carried);
-                if (left > 0) Inventory.Instance.Add(Res.Stone, left);
+                int left = carried - ws.AddInput(res, carried);
+                if (left > 0) Inventory.Instance.Add(res, left);
             },
         });
+        // If the workshop vanished on the way, bring it back rather than lose it
+        CarryHome(w, $"Bringing the {name} back");
     }
 
-    void CollectWarmstone(Worker w, Smelter smelter)
+    void Collect(Worker w, Workshop ws)
     {
+        string res = null;
+        foreach (var (r, _) in ws.Outputs()) { res = r; break; }
+        if (res == null) return;
+        string name = ResourceInfo.Get(res).name;
         w.Enqueue(new WorkStep
         {
-            intent = "Collecting Warmstone",
-            where = () => smelter != null ? smelter.WorkSpot(w) + Vector3.right * 0.5f : w.transform.position,
+            intent = $"Collecting {name}",
+            where = () => ws != null ? ws.WorkSpot(w) + Vector3.right * 0.5f : w.transform.position,
             work = 0.5f,
-            stillValid = () => smelter != null && smelter.Warmstone > 0,
-            done = () => w.Carry(Res.Warmstone, smelter.TakeWarmstone()),
+            stillValid = () => ws != null && ws.Out(res) > 0,
+            done = () => w.Carry(res, ws.TakeOutput(res)),
         });
-        CarryHome(w, "Carrying Warmstone home");
+        CarryHome(w, $"Carrying {name} home");
     }
 
     void HarvestAndReplant(Worker w, FarmPlot plot)
@@ -142,14 +155,16 @@ public class StorageChest : Station
             stillValid = () => plot != null && plot.Ripe,
             done = () =>
             {
-                var (fiber, seeds) = plot.Harvest(byHand: false);
-                // Replant straight away with one of the new seeds; the rest go home with the fiber
-                if (seeds > 0 && plot.Plant(byHand: false)) seeds--;
+                var (res, count, seeds) = plot.Harvest(byHand: false);
+                // Replant straight away from the harvest (a fiber seed, or one of the Sunroots);
+                // the rest goes home
+                if (plot.SeedRes == res) { if (count > 0 && plot.Plant(byHand: false)) count--; }
+                else if (seeds > 0 && plot.Plant(byHand: false)) seeds--;
                 if (seeds > 0) Inventory.Instance.Add(Res.Seed, seeds);
-                w.Carry(Res.Fiber, fiber);
+                if (count > 0) w.Carry(res, count);
             },
         });
-        CarryHome(w, "Carrying fiber home");
+        CarryHome(w, "Carrying the harvest home");
     }
 
     void FetchSeedAndPlant(Worker w, FarmPlot plot)
@@ -158,7 +173,7 @@ public class StorageChest : Station
         w.Enqueue(new WorkStep
         {
             intent = "Fetching a seed", where = () => WorkSpot(w), work = 0.4f,
-            done = () => { if (Inventory.Instance.TrySpend(Res.Seed, 1)) w.Carry(Res.Seed, 1); },
+            done = () => { string seed = plot != null ? plot.SeedRes : Res.Seed; if (Inventory.Instance.TrySpend(seed, 1)) w.Carry(seed, 1); },
         });
         w.Enqueue(new WorkStep
         {

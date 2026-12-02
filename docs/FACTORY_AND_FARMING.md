@@ -149,25 +149,50 @@ A small island plot where the first chain runs itself. Same approach as the Glim
 
 ### Built: `Scenes/Factory_Sandbox`
 
-A quest (*Hands to Spare*) walks through it by hand first, then hands it off.
+A quest (*Hands to Spare*) walks through it by hand first, then hands it off. A second quest (*A Working Island*, in the Journal) covers the automation pass: irrigation, Sunroot, a kitchen and Meals, a quarry, and the jobs nobody can do yet.
 
 | Piece | Behavior |
 |---|---|
 | **Day clock** | 4 min/day; warm sun by day, soft blue night. Crops grow only in daylight; most workers sleep at night |
 | **Till** (new Loam tool) | Turns a grass cell into a farm plot (not on bare stone) |
 | **Farm plot** | [E] plant a seed → water (Rill or by hand) → grows ~1.5 min of daylight → harvest 3 fiber, 2 seeds, 1 Wonder. Water lasts half a day; dry plots **wilt and gray** but recover when watered. All-by-hand crops are **Heirloom** (5 fiber, 3 Wonder) |
-| **Quarry** | A sunken pit at the stone line: every Dig there gives Stone |
-| **Build mode** [B] | Place on the grid in front of you: Smelter (6 Stone, 3 Fiber), Den (6 Soil, 2 Fiber), Watering post (4 Soil), Storage chest (4 Soil) |
-| **Smelter** | By hand: load Stone [E], fire it with Ember (her Hearth face). Handed off: a kindled fire Glimmer smelts while there's Stone |
+| **Crops** | [X] on an empty plot switches between **Fiber** (from fiber seeds) and **Sunroot** (planted from a Sunroot, harvest 3, grows a bit slower, orange) |
+| **Irrigation** | A plot with standing water in any of its 8 neighbours never goes thirsty. Dig a channel with Loam, fill it with Rill. Irrigated crops aren't hand-tended (no Heirlooms) |
+| **Warmth** | Crops within 4 m of a *working* fire workshop (smelter, kitchen) grow 1.25× faster |
+| **Quarry pit** | A sunken pit at the stone line: every Dig there gives Stone |
+| **Build mode** [B] | Place on the grid in front of you: Smelter (6 Stone, 3 Fiber), Kitchen (4 Stone, 2 Fiber), Quarry (4 Soil, 2 Fiber; only on bare stone), Den (6 Soil, 2 Fiber), Watering post (4 Soil), Storage chest (4 Soil). Then three **locked** jobs (see Job board) |
+| **Workshops** | One station type that runs a **recipe** (`Factory/Recipes.cs`): Smelter (Stone → Warmstone, fire, 8 s), Kitchen (2 Sunroot → Meal, fire, 6 s), Quarry (nothing → Stone, earth, 10 s). By hand: [E] loads inputs from storage, and a hero of the right kind [E] works it for 25 s. Handed off: a kindled Glimmer of that kind works while there are inputs. Holds 4 batches of input and 10 output |
+| **Meals** | A den serves one Meal from storage to each Glimmer going to bed. Fed Glimmers tire 40% slower and sing about 50% more often (♥ over their head; shown on the Party page) |
 | **Kindle** [X] at the hearth | Spend Wonder (4, then +3 each) for a new Glimmer of your active Glimmer's kind, with its own name, trait, Speed and Wisdom |
-| **Jobs** [X] at a station | Assigns the nearest idle Glimmer of the right kind, or releases one. Smelter: fire. Watering post: water. Chest: anyone (hauling) |
-| **Haulers** | Feed hungry smelters, carry Warmstone home, harvest ripe crops and replant. Wise haulers go to the bottleneck first and **leave your hand-tended crops for you** |
+| **Jobs** [X] at a station | Assigns the nearest idle Glimmer of the right kind, or releases one. Smelter, kitchen: fire. Quarry: earth. Watering post: water. Chest: anyone (hauling) |
+| **Haulers** | Feed any workshop that's running low, carry what it made home, harvest ripe crops and replant the same crop. Wise haulers go to the bottleneck first, keep a couple of Sunroot back for planting, and **leave your hand-tended crops for you** |
 | **Mood** | Energy drains with work; wise Glimmers rest early. A den bed restores fast; resting on the ground is slow. Rested Glimmers that slept in a bed **sing at work (+1 Wonder)** |
 | **Traits** | Diligent (tires slowly, works into the night), Sleepy (tires fast, naps), Show-off (fast when you're near), Anxious (slow alone), Curious (wanders off to look at things, sings more) |
 
 Debug: hold **H** for 8× time, **F3** +10 Wonder, **F2** materials, **F5** reset.
 
-Not yet: Ember warmth speeding crops, food, released Doubts staying as workers, vines and water channels, Doubts drawn by neglect.
+Not yet: released Doubts staying as workers, conveyor vines, Doubts drawn by neglect, more crops and recipes, Glimmers with favorite foods.
+
+### Job board
+
+The factory is where you **notice who's missing**. Every job belongs to a kind of Glimmer; some jobs show up in build mode before you've met anyone who can do them. That's deliberate: it turns "what new Glimmer could exist?" into a concrete gap on your own island.
+
+| Kind | Jobs now | Waiting (locked in build mode, or ideas) |
+|---|---|---|
+| **Fire** (Ember) | Smelter, Kitchen, tending the hearth; warms nearby crops | Kiln (clay → bricks), glassworks (sand → glass) |
+| **Water** (Rill) | Watering post, filling channels (irrigation) | Mill wheel on a stream, fish pond |
+| **Earth** (Loam) | Quarry, tilling | Clay pit, terraces that hold water |
+| Anyone | Hauling | |
+| **Wind** | | **Windmill** (locked): grind grain, pump water uphill; seed scattering; drying racks |
+| **Life** | | **Conveyor vine** (locked): a living belt; orchards; making crops ripen in rain |
+| **Lightning** | | **Lamp post** (locked): work and growth after dark; a forge that runs hot |
+| Ice | | Cold store (food keeps), ice paths |
+| Sound | | A bell that wakes the household; songs that spread (one singer sets off others) |
+| Light | | Greenhouse (grows at night), signal beacons |
+| Time | | Ager (cheese, wine, Heirlooms that age), a sundial that slows the day |
+| Shadow | | Night shift that never tires; a cellar |
+
+Adding a job is a recipe in `Recipes.cs` plus a blueprint line in `BuildMode`; a locked job is one `Locked(...)` line.
 
 ---
 

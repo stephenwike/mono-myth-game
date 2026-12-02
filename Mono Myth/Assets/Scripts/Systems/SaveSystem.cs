@@ -208,21 +208,21 @@ public class SaveSystem : MonoBehaviour
         foreach (var st in Station.All)
         {
             var ss = new StationState { type = st.GetType().Name, pos = st.transform.position };
-            if (st is Smelter sm) { ss.stone = sm.Stone; ss.warmstone = sm.Warmstone; }
+            if (st is Workshop ws) { ss.recipe = ws.Recipe.id; ss.inputs = ws.CaptureInputs(); ss.outputs = ws.CaptureOutputs(); }
             d.stations.Add(ss);
         }
         foreach (var p in FarmPlot.All)
             d.plots.Add(new PlotState
             {
                 pos = p.transform.position, planted = p.Planted, ripe = p.Ripe, wilted = p.Wilted, handTended = p.HandTended,
-                growth = p.Growth, waterLeft = p.WaterLeft, dryDays = p.DryDays,
+                growth = p.Growth, waterLeft = p.WaterLeft, dryDays = p.DryDays, crop = (int)p.Crop,
             });
         foreach (var den in Den.All) d.dens.Add(den.transform.position);
         foreach (var w in Worker.All)
             d.workers.Add(new WorkerState
             {
                 name = w.workerName, kind = w.kind, element = (int)w.element, color = w.color, trait = (int)w.trait,
-                speed = w.speed, wisdom = w.wisdom, energy = w.energy, pos = w.transform.position,
+                speed = w.speed, wisdom = w.wisdom, energy = w.energy, fed = w.Fed, pos = w.transform.position,
                 hasJob = w.Job != null, jobType = w.Job != null ? w.Job.GetType().Name : null,
                 jobPos = w.Job != null ? w.Job.transform.position : Vector3.zero,
             });
@@ -403,18 +403,22 @@ public class SaveSystem : MonoBehaviour
         // Stations: reuse the ones the level already built (same type, same place), make the rest
         foreach (var ss in d.stations)
         {
+            UpgradeOldSmelter(ss);
             Station st = FindStation(ss.type, ss.pos);
             if (st == null)
             {
                 var cell = grid.WorldToCell(ss.pos);
                 switch (ss.type)
                 {
-                    case nameof(Smelter): st = Smelter.Create(grid, cell); break;
+                    case nameof(Workshop):
+                        var recipe = Recipes.Get(ss.recipe);
+                        if (recipe != null) st = Workshop.Create(grid, cell, recipe);
+                        break;
                     case nameof(StorageChest): st = StorageChest.Create(grid, cell); break;
                     case nameof(WateringPost): st = WateringPost.Create(grid, cell); break;
                 }
             }
-            if (st is Smelter sm) sm.RestoreContents(ss.stone, ss.warmstone);
+            if (st is Workshop ws) ws.RestoreContents(ss.inputs, ss.outputs);
         }
 
         foreach (var ps in d.plots)
@@ -436,12 +440,23 @@ public class SaveSystem : MonoBehaviour
         {
             var w = Worker.Create(ws.kind, (Element)ws.element, ws.color, ws.name, (Trait)ws.trait, ws.speed, ws.wisdom, ws.pos);
             w.energy = ws.energy;
+            w.Fed = ws.fed;
             if (ws.hasJob)
             {
-                var job = FindStation(ws.jobType, ws.jobPos);
+                var job = FindStation(ws.jobType == "Smelter" ? nameof(Workshop) : ws.jobType, ws.jobPos);
                 if (job != null) job.Assign(w, quiet: true);
             }
         }
+    }
+
+    /// <summary>Saves from before workshops had a "Smelter" station: it's the smelter recipe now.</summary>
+    static void UpgradeOldSmelter(StationState ss)
+    {
+        if (ss.type != "Smelter") return;
+        ss.type = nameof(Workshop);
+        ss.recipe = Recipes.Smelter;
+        ss.inputs = new List<ResCount> { new ResCount { id = Res.Stone, count = ss.stone } };
+        ss.outputs = new List<ResCount> { new ResCount { id = Res.Warmstone, count = ss.warmstone } };
     }
 
     static Station FindStation(string type, Vector3 pos)

@@ -97,7 +97,7 @@ public static class Codex
         Add("place.meadow", "World", "Verdant Meadow",
             "The first land you believed into being. Flowers, a spark of water, and something dark waiting at the far end.");
         Add("place.plot", "World", "Your plot",
-            "A flat plot of land for working things out: farms, smelters, and a growing household of Glimmers.");
+            "A flat plot of land for working things out: farms, workshops, and a growing household of Glimmers.");
         Add("wonder", "World", "Wonder",
             "What belief feels like from the inside. You make it by doing meaningful things: burning back brambles, harvesting, a Glimmer singing at work. You spend it to unfold the world and to kindle new friends.");
         Add("manifestation", "World", "Manifestation",
@@ -118,7 +118,7 @@ public static class Codex
         Add("song", "Doubts", "Glimmer song",
             "Your Glimmers gather and sing. Inside the song's light, Doubts are soothed and can't attack, and Wisps won't come in at all.");
 
-        foreach (var id in new[] { Res.Soil, Res.Stone, Res.Ash, Res.Seed, Res.Fiber, Res.Warmstone })
+        foreach (var id in new[] { Res.Soil, Res.Stone, Res.Ash, Res.Seed, Res.Fiber, Res.Warmstone, Res.Sunroot, Res.Meal })
         {
             var i = ResourceInfo.Get(id);
             Add("res." + id, "Resources", i.name, $"{i.what}\n\n<b>From:</b> {i.from}\n<b>For:</b> {i.usedFor}");
@@ -135,7 +135,19 @@ public static class Codex
         Add("neglect", "How it works", "Neglect",
             "Things left untended wilt and gray. Nothing is ever lost: tend it again and it recovers. (Doubts are drawn to neglect.)");
         Add("jobs", "How it works", "Jobs",
-            "Give a kindled Glimmer a station ([X] there) and it works on its own. The station needs the right kind: fire for a smelter, water for a watering post, anyone can haul. Speed, Wisdom and traits decide how it works.");
+            "Give a kindled Glimmer a station ([X] there) and it works on its own. The station needs the right kind: fire for a smelter or kitchen, water for a watering post, earth for a quarry, anyone can haul. Speed, Wisdom and traits decide how it works.");
+        Add("workshops", "How it works", "Workshops",
+            "A workshop turns things into other things: Stone into Warmstone (smelter), Sunroot into Meals (kitchen), bare rock into Stone (quarry). Load it by hand, or let haulers keep it stocked and carry the results home. A working fire warms the crops around it: they grow faster.");
+        Add("irrigation", "How it works", "Irrigation",
+            "A plot beside standing water drinks on its own and never goes thirsty. Dig a channel with Loam, fill it with Rill. The catch: an irrigated crop isn't hand-tended, so it won't become an Heirloom.");
+        Add("warmth", "How it works", "Warm crops",
+            "Crops near a working fire (a smelter, a kitchen) grow a quarter faster. Put the kitchen by the farm.");
+        Add("sunroot", "How it works", "Sunroot",
+            "A second crop. It's its own seed: plant one, harvest three. Cook it into Meals for the household.");
+        Add("meals", "How it works", "Meals",
+            "Meals in storage are served at the den at bedtime. A Glimmer that ate before sleeping tires slower and sings more (a little heart over its head).");
+        Add("unknown-jobs", "How it works", "Jobs nobody can do",
+            "Some work needs a kind of Glimmer you haven't met: a Wind Glimmer to turn a windmill, a Life Glimmer to grow a conveyor vine, a Lightning Glimmer to light the nights. Somewhere out there, they're waiting.");
         Add("mood", "How it works", "Rest and song",
             "Work tires Glimmers. A den bed restores them fast; resting on the ground is slow. Glimmers who slept in a bed sing at work, and singing makes Wonder. Care is the efficient choice.");
     }

@@ -446,7 +446,8 @@ public class GameMenu : MonoBehaviour
         y += 30;
         GUI.Label(new Rect(d.x, y, d.width, 22), $"Job: <b>{(w.Job != null ? w.Job.stationName : "none (give it one with [X] at a station)")}</b>", UiKit.Text(15)); y += 24;
         GUI.Label(new Rect(d.x, y, d.width, 22), $"Now: <i>{w.Intent}</i>", UiKit.Text(15)); y += 24;
-        GUI.Label(new Rect(d.x, y, d.width, 22), w.SleptInBed ? "Slept in a bed: happy enough to sing." : "Slept on the ground: too tired to sing. (Build a den.)", UiKit.Text(15)); y += 34;
+        GUI.Label(new Rect(d.x, y, d.width, 22), w.SleptInBed ? "Slept in a bed: happy enough to sing." : "Slept on the ground: too tired to sing. (Build a den.)", UiKit.Text(15)); y += 24;
+        GUI.Label(new Rect(d.x, y, d.width, 22), w.Fed ? "Ate a Meal before bed: tires slower, sings more." : "No supper last night. (Cook Meals at a kitchen; dens serve them.)", UiKit.Text(15)); y += 34;
         GUI.Label(new Rect(d.x, y, d.width, 22), UiKit.Tint("Trait", UiKit.Gold), UiKit.Text(17, bold: true)); y += 26;
         GUI.Label(new Rect(d.x, y, d.width, 60), TraitText(w.trait), UiKit.Text(15, wrap: true));
     }

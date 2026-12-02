@@ -42,6 +42,8 @@ public class Worker : MonoBehaviour
     public string Intent { get; private set; } = "";
     public bool Resting => resting;
     public bool SleptInBed { get; private set; } = true;
+    /// <summary>Ate a Meal at the den before its last sleep: tires slower, sings more.</summary>
+    public bool Fed { get; set; }
 
     // What it's carrying (shown as a little block)
     public string Carrying { get; private set; }
@@ -202,7 +204,7 @@ public class Worker : MonoBehaviour
             case Res.Warmstone: return new Color(1f, 0.55f, 0.25f);
             case Res.Fiber: return new Color(0.85f, 0.85f, 0.55f);
             case Res.Seed: return new Color(0.5f, 0.35f, 0.2f);
-            default: return Color.white;
+            default: return ResourceInfo.Get(res).color;
         }
     }
 
@@ -292,6 +294,7 @@ public class Worker : MonoBehaviour
         float perSecond = 1f / 110f;
         if (trait == Trait.Diligent) perSecond *= 0.6f;
         if (trait == Trait.Sleepy) perSecond *= 1.5f;
+        if (Fed) perSecond *= 0.6f; // a Meal before bed: a longer shift
         energy = Mathf.Max(0f, energy - seconds * perSecond);
     }
 
@@ -312,6 +315,13 @@ public class Worker : MonoBehaviour
         resting = true;
         bed = Den.FindBed(this);
         SleptInBed = bed != null;
+        // The den serves supper if there's a Meal in storage
+        Fed = bed != null && Inventory.Instance != null && Inventory.Instance.TrySpend(Res.Meal, 1);
+        if (Fed)
+        {
+            FactoryStats.meals++;
+            Codex.Unlock("meals");
+        }
         Intent = bed != null ? "Going to bed" : "Resting on the ground (no free bed)";
     }
 
@@ -339,6 +349,7 @@ public class Worker : MonoBehaviour
     {
         if (Time.time < nextSing) return;
         float interval = trait == Trait.Curious ? 18f : 28f;
+        if (Fed) interval *= 0.65f;
         if (trait == Trait.Anxious && !FriendNear(6f)) interval *= 1.6f;
         nextSing = Time.time + interval * Random.Range(0.8f, 1.2f);
 
@@ -416,7 +427,8 @@ public class Worker : MonoBehaviour
         if (label != null)
         {
             string tired = energy < 0.2f && !resting ? " (tired)" : "";
-            label.Set($"{workerName}{tired}\n<size=36>{Intent}</size>");
+            string fed = Fed ? " ♥" : "";
+            label.Set($"{workerName}{fed}{tired}\n<size=36>{Intent}</size>");
         }
     }
 }
@@ -425,15 +437,22 @@ public class Worker : MonoBehaviour
 public static class FactoryStats
 {
     public static int planted, watered, harvested, heirlooms, smelted, kindled, songs;
+    public static int cooked, meals, quarried, sunroots;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    public static void Reset() => planted = watered = harvested = heirlooms = smelted = kindled = songs = 0;
+    public static void Reset()
+    {
+        planted = watered = harvested = heirlooms = smelted = kindled = songs = 0;
+        cooked = meals = quarried = sunroots = 0;
+    }
 
-    public static int[] Capture() => new[] { planted, watered, harvested, heirlooms, smelted, kindled, songs };
+    public static int[] Capture() => new[] { planted, watered, harvested, heirlooms, smelted, kindled, songs, cooked, meals, quarried, sunroots };
 
     public static void Restore(int[] a)
     {
         if (a == null || a.Length < 7) return;
+        Reset();
         planted = a[0]; watered = a[1]; harvested = a[2]; heirlooms = a[3]; smelted = a[4]; kindled = a[5]; songs = a[6];
+        if (a.Length >= 11) { cooked = a[7]; meals = a[8]; quarried = a[9]; sunroots = a[10]; }
     }
 }
