@@ -44,6 +44,12 @@ public static class Codex
         }
     }
 
+    public static bool IsUnlocked(string id)
+    {
+        foreach (var e in All) if (e.id == id) return e.unlocked;
+        return false;
+    }
+
     /// <summary>Loading a save: set what's been found and read, without notifications.</summary>
     public static void Restore(List<string> unlocked, List<string> seen)
     {
@@ -146,6 +152,12 @@ public static class Codex
             "A second crop. It's its own seed: plant one, harvest three. Cook it into Meals for the household.");
         Add("meals", "How it works", "Meals",
             "Meals in storage are served at the den at bedtime. A Glimmer that ate before sleeping tires slower and sings more (a little heart over its head).");
+        Add("growth", "How it works", "Growing at work",
+            "Kindled Glimmers get better at what they do. Every second of real work is experience. Each level makes them a little faster; at <b>Skilled</b> (3) and <b>Master</b> (5) they gain a perk for their job: extra products at a workshop, longer-lasting water, bigger loads and fuller harvests for haulers. Masters sing more.");
+        Add("watering", "How it works", "Ways to water",
+            "By hand or with Rill: one plot. A channel of water: the plots touching it. A <b>rain barrel</b>: a water Glimmer covers 5 m. A <b>sprinkler</b>: 3.5 m with no one working it, but it must stand beside water. A <b>watering post</b>: two water Glimmers cover 12 m.");
+        Add("sprinkler", "How it works", "Sprinklers",
+            "A Skilled water Glimmer worked out how to make water go where it's needed on its own. Build a sprinkler beside a channel and it keeps everything within 3.5 m watered.");
         Add("unknown-jobs", "How it works", "Jobs nobody can do",
             "Some work needs a kind of Glimmer you haven't met: a Wind Glimmer to turn a windmill, a Life Glimmer to grow a conveyor vine, a Lightning Glimmer to light the nights. Somewhere out there, they're waiting.");
         Add("mood", "How it works", "Rest and song",

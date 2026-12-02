@@ -106,7 +106,7 @@ public class StorageChest : Station
             intent = $"Fetching {name}", where = () => WorkSpot(w), work = 0.5f,
             done = () =>
             {
-                int n = Mathf.Min(4, Inventory.Instance.Count(res));
+                int n = Mathf.Min(w.CarryMax, Inventory.Instance.Count(res));
                 if (n > 0 && Inventory.Instance.TrySpend(res, n)) w.Carry(res, n);
             },
         });
@@ -156,6 +156,7 @@ public class StorageChest : Station
             done = () =>
             {
                 var (res, count, seeds) = plot.Harvest(byHand: false);
+                if (count > 0) count += w.HarvestBonus;
                 // Replant straight away from the harvest (a fiber seed, or one of the Sunroots);
                 // the rest goes home
                 if (plot.SeedRes == res) { if (count > 0 && plot.Plant(byHand: false)) count--; }

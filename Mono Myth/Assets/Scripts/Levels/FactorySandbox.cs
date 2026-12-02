@@ -64,7 +64,6 @@ public class FactorySandbox : LevelBootstrap
         Label("Hearth: kindle new Glimmers [X]", 0f, -6.6f);
 
         var chest = StorageChest.Create(grid, grid.WorldToCell(new Vector3(4.5f, 0f, -7.5f)));
-        var post = WateringPost.Create(grid, grid.WorldToCell(new Vector3(-8.5f, 0f, 4.5f)));
         Codex.Unlock("place.plot");
 
         // ---------------- Player ----------------
@@ -94,11 +93,11 @@ public class FactorySandbox : LevelBootstrap
          .Step("Water them", () => FactoryStats.watered > 0, farm, "Switch to Rill with [Q] and press [E] on a plot, or water it by hand.")
          .Step("Harvest fiber when it's ripe", () => FactoryStats.harvested > 0, farm, "Crops only grow in daylight while watered. Hold [H] to hurry time along.")
          .Step("Dig Stone from the quarry", () => inv.Count(Res.Stone) >= 6 || Shop(Recipes.Smelter) != null, Quest.At(10f, 7f), "Loam's Dig. The quarry floor is at the stone line, so every dig there gives Stone. You need 6.")
-         .Step("Build a smelter", () => Shop(Recipes.Smelter) != null, Quest.At(4f, -3f), "[B] for build mode, [R] to pick the Smelter, [F] to place it. Costs 6 Stone and 3 Fiber.")
+         .Step("Build a smelter", () => Shop(Recipes.Smelter) != null, Quest.At(4f, -3f), "[B] opens the build menu. Pick the Smelter (Workshops tab), then [F] to place it. Costs 6 Stone and 3 Fiber.")
          .Step("Smelt Stone by hand", () => FactoryStats.smelted > 0, smelter, "[E] to load Stone, then switch to Ember and [E] to fire it.")
          .Step("Kindle a new Ember at the hearth", () => Worker.All.Exists(w => w.element == Element.Fire), At(hearth), "With Ember active, [X] at the hearth. Costs Wonder: tend the hearth with Ember to earn some.")
          .Step("Give it the smelter", () => StaffedShop(Recipes.Smelter), smelter, "[X] at the smelter assigns the nearest idle fire Glimmer.")
-         .Step("Kindle a Rill for the watering post", Staffed<WateringPost>, At(post), "Rill active, [X] at the hearth; then [X] at the watering post.")
+         .Step("Build a rain barrel and give it a Rill", Staffed<WateringPost>, Quest.At(-8f, 4f), "[B], pick the Rain barrel (it reaches 5 m, so put it by the farm). Rill active, [X] at the hearth to kindle one; then [X] at the barrel.")
          .Step("Kindle a hauler for the chest", Staffed<StorageChest>, At(chest), "Any kind can haul. [X] at the chest to assign it.")
          .Step("Build a den so they sleep well", () => Den.All.Count > 0, Quest.At(-3f, -10f), "[B], pick the Den. Glimmers who sleep in a bed sing at work.")
          .Step("Walk away. Come back to 5 Warmstone.", () => inv.Count(Res.Warmstone) >= 5, At(chest), "Go explore. Your friends will keep it running.");
@@ -113,11 +112,14 @@ public class FactorySandbox : LevelBootstrap
         };
         q2.Step("Plant Sunroot", () => FarmPlot.All.Exists(p => p.Planted && p.Crop == FarmPlot.CropKind.Sunroot) || FactoryStats.sunroots > 0, farm, "[X] on an empty plot switches it to Sunroot, then [E] plants one. Sunroot is its own seed.")
           .Step("Irrigate a plot", () => FarmPlot.All.Exists(p => p.Irrigated), farm, "Dig a channel beside the farm with Loam, then fill it with Rill's Well. Plots next to water never go thirsty (but they're not hand-tended any more).")
-          .Step("Build a kitchen", () => Shop(Recipes.Kitchen) != null, Quest.At(-3f, -4f), "[B], [R] to the Kitchen. Put it near the farm: a working fire warms the crops around it.")
+          .Step("Build a kitchen", () => Shop(Recipes.Kitchen) != null, Quest.At(-3f, -4f), "[B], Workshops tab, pick the Kitchen. Put it near the farm: a working fire warms the crops around it.")
           .Step("Cook a Meal", () => FactoryStats.cooked > 0, kitchen, "Load 2 Sunroot with [E], then Ember [E] to cook. Or give it a kindled fire Glimmer.")
           .Step("Feed the household", () => FactoryStats.meals > 0, Quest.At(-3f, -10f), "Meals in storage are served at the den at bedtime. Fed Glimmers tire slower and sing more.")
           .Step("Build a quarry and give it to a Loam", () => StaffedShop(Recipes.Quarry), Quest.At(10f, 7f), "Quarries go on bare stone (the quarry pit). Kindle a Loam at the hearth (Loam active, [X]), then [X] at the quarry.")
-          .Step("Look at the jobs nobody can do yet", () => BuildMode.SawLockedJob, null, "[B], then [R] past the end of the list. Who could do those?");
+          .Step("Build a watering post (reaches 12 m)", () => Station.All.Exists(s => s is WateringPost p && p.Kind.id == WaterKind.Post), farm, "Unlocks after your first Warmstone. Costs 4 Stone and 2 Warmstone. Two water Glimmers can work it.")
+          .Step("Grow a Skilled water Glimmer", () => Codex.IsUnlocked("sprinkler"), null, "Workers level up as they work (Party page, [P]). A water Glimmer at level 3 learns to build sprinklers.")
+          .Step("Build a sprinkler beside water", () => Station.All.Exists(s => s is WateringPost p && p.Kind.id == WaterKind.Sprinkler), farm, "Sprinklers need no worker: placed beside a channel, they water everything within 3.5 m.")
+          .Step("Look at the jobs nobody can do yet", () => BuildMode.SawLockedJob, null, "[B] opens the build menu: look at the New friends tab. Who could do those jobs?");
         QuestLog.Instance.Add(q2, track: false);
 
         WonderHud.Toast("Factory sandbox. Follow the quest (top right). [B] build · [X] assign/kindle · hold [H] for fast time", 7f);

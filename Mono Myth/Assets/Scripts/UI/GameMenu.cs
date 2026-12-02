@@ -50,14 +50,14 @@ public class GameMenu : MonoBehaviour
         var pad = Gamepad.current;
         if (FollowCamera.IsCinematic && !IsOpen) return;
 
-        bool toggle = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame);
+        bool toggle = (kb != null && kb.escapeKey.wasPressedThisFrame && !BuildMode.ClaimsEscape) || (pad != null && pad.startButton.wasPressedThisFrame);
         bool closePad = IsOpen && pad != null && pad.buttonEast.wasPressedThisFrame;
         if (toggle || closePad) { SetOpen(!IsOpen); return; }
 
         if (kb != null && kb.f6Key.wasPressedThisFrame && SaveSystem.Instance != null)
             SaveSystem.Instance.Save("auto");
 
-        if (kb != null)
+        if (kb != null && !BuildMode.MenuOpen)
         {
             if (kb.jKey.wasPressedThisFrame) Hotkey(Page.Journal);
             else if (kb.mKey.wasPressedThisFrame) Hotkey(Page.Map);
@@ -439,6 +439,16 @@ public class GameMenu : MonoBehaviour
     {
         Heading(new Rect(d.x, d.y, d.width, 28), $"{w.workerName}  <size=15><color=#BBBBBB>kindled {w.kind} · {Worker.TraitText(w.trait)}</color></size>");
         float y = d.y + 36;
+        GUI.Label(new Rect(d.x, y, 120, 20), new GUIContent("Level", "Grows with real work: every second of work is experience."), UiKit.Text(14));
+        UiKit.Bar(new Rect(d.x + 120, y + 6, 200, 8), w.LevelProgress, UiKit.Gold);
+        GUI.Label(new Rect(d.x + 330, y, d.width - 330, 20), $"<b>{w.level}</b> {w.Rank}" + (w.level < Worker.MaxLevel ? $" <color=#BBBBBB>({Mathf.CeilToInt(w.XpToNext)} s of work to go)</color>" : ""), UiKit.Text(14));
+        y += 24;
+        if (w.level < Worker.MaxLevel)
+        {
+            GUI.Label(new Rect(d.x, y, d.width, 20), $"<color=#BBBBBB>Next ({Worker.RankOf(w.level + 1)}): {Worker.PerkText(w.level + 1, w.Job)}</color>", UiKit.Text(13));
+            y += 22;
+        }
+        y += 4;
         StatBar(ref y, d, "Speed", w.speed, "Flies and works faster.");
         StatBar(ref y, d, "Wisdom", w.wisdom, "Picks the right job first; rests before it's exhausted.");
         GUI.Label(new Rect(d.x, y, 120, 20), "Energy", UiKit.Text(14));

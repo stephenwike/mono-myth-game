@@ -83,7 +83,7 @@ public class StationState
     public string type;
     public Vector3 pos;
     public int stone, warmstone;          // old saves (before workshops): a smelter's contents
-    public string recipe;                 // Workshop: which recipe
+    public string recipe;                 // Workshop: which recipe; WateringPost: which water kind
     public List<ResCount> inputs = new List<ResCount>();
     public List<ResCount> outputs = new List<ResCount>();
 }
@@ -105,6 +105,8 @@ public class WorkerState
     public Color color;
     public float energy;
     public bool fed;
+    public int level;
+    public float xp;
     public Vector3 pos;
     public bool hasJob;
     public string jobType;

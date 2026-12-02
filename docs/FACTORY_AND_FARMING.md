@@ -160,13 +160,16 @@ A quest (*Hands to Spare*) walks through it by hand first, then hands it off. A 
 | **Irrigation** | A plot with standing water in any of its 8 neighbours never goes thirsty. Dig a channel with Loam, fill it with Rill. Irrigated crops aren't hand-tended (no Heirlooms) |
 | **Warmth** | Crops within 4 m of a *working* fire workshop (smelter, kitchen) grow 1.25× faster |
 | **Quarry pit** | A sunken pit at the stone line: every Dig there gives Stone |
-| **Build mode** [B] | Place on the grid in front of you: Smelter (6 Stone, 3 Fiber), Kitchen (4 Stone, 2 Fiber), Quarry (4 Soil, 2 Fiber; only on bare stone), Den (6 Soil, 2 Fiber), Watering post (4 Soil), Storage chest (4 Soil). Then three **locked** jobs (see Job board) |
+| **Build menu** [B] | Tabs by category (Workshops, Water, Home, New friends), laid out from `BuildCatalog`, so it grows with the offerings. Pick with WASD / D-pad / mouse, Q/E or LB/RB for tabs; each tile shows cost (red if short) and the side panel shows what it does, who works it, cost vs. what you have, and how to unlock it. Then **placing**: [F] places (and keeps placing, for rows), [Tab] back to the menu, 1–5 recent picks, [B]/Esc done |
+| **Buildables** |  Smelter (6 Stone, 3 Fiber), Kitchen (4 Stone, 2 Fiber), Quarry (4 Soil, 2 Fiber; only on bare stone), Den (6 Soil, 2 Fiber), Storage chest (4 Soil), the water tiers below. Blueprints that aren't unlocked yet show grayed with how to unlock them; then three **locked** jobs (see Job board) |
+| **Watering tiers** | Each reaches further or needs less work. **By hand / Rill**: one plot. **Channel** (irrigation): plots touching water. **Rain barrel** (3 Soil, 2 Fiber; from the start): one water Glimmer, 5 m. **Sprinkler** (3 Warmstone, 2 Stone; unlocks when a water Glimmer reaches Skilled): no worker, 3.5 m, must stand beside water. **Watering post** (4 Stone, 2 Warmstone; unlocks after your first Warmstone): two water Glimmers, 12 m. The sandbox no longer starts with a post |
 | **Workshops** | One station type that runs a **recipe** (`Factory/Recipes.cs`): Smelter (Stone → Warmstone, fire, 8 s), Kitchen (2 Sunroot → Meal, fire, 6 s), Quarry (nothing → Stone, earth, 10 s). By hand: [E] loads inputs from storage, and a hero of the right kind [E] works it for 25 s. Handed off: a kindled Glimmer of that kind works while there are inputs. Holds 4 batches of input and 10 output |
 | **Meals** | A den serves one Meal from storage to each Glimmer going to bed. Fed Glimmers tire 40% slower and sing about 50% more often (♥ over their head; shown on the Party page) |
 | **Kindle** [X] at the hearth | Spend Wonder (4, then +3 each) for a new Glimmer of your active Glimmer's kind, with its own name, trait, Speed and Wisdom |
-| **Jobs** [X] at a station | Assigns the nearest idle Glimmer of the right kind, or releases one. Smelter, kitchen: fire. Quarry: earth. Watering post: water. Chest: anyone (hauling) |
+| **Jobs** [X] at a station | Assigns the nearest idle Glimmer of the right kind, or releases one. Smelter, kitchen: fire. Quarry: earth. Rain barrel, watering post: water. Chest: anyone (hauling) |
 | **Haulers** | Feed any workshop that's running low, carry what it made home, harvest ripe crops and replant the same crop. Wise haulers go to the bottleneck first, keep a couple of Sunroot back for planting, and **leave your hand-tended crops for you** |
 | **Mood** | Energy drains with work; wise Glimmers rest early. A den bed restores fast; resting on the ground is slow. Rested Glimmers that slept in a bed **sing at work (+1 Wonder)** |
+| **Growing at work** | Every finished task is experience (1 per second of work, at least 3 a task). Levels 1–5: New, Handy, Skilled, Expert, Master (60 / 180 / 400 / 750 total). Each level: +8% flying and working speed. **Skilled** (3) and **Master** (5) add a job perk: workshop 20% / 40% chance of an extra product; water: watering lasts 1.5× / 2×; hauler: carries 6 / 8 and +1 / +2 from each harvest. Masters sing more. A level-up gives Wonder equal to the new level. Shown as "Lv3" over them and on the Party page (progress, next perk) |
 | **Traits** | Diligent (tires slowly, works into the night), Sleepy (tires fast, naps), Show-off (fast when you're near), Anxious (slow alone), Curious (wanders off to look at things, sings more) |
 
 Debug: hold **H** for 8× time, **F3** +10 Wonder, **F2** materials, **F5** reset.
@@ -180,7 +183,7 @@ The factory is where you **notice who's missing**. Every job belongs to a kind o
 | Kind | Jobs now | Waiting (locked in build mode, or ideas) |
 |---|---|---|
 | **Fire** (Ember) | Smelter, Kitchen, tending the hearth; warms nearby crops | Kiln (clay → bricks), glassworks (sand → glass) |
-| **Water** (Rill) | Watering post, filling channels (irrigation) | Mill wheel on a stream, fish pond |
+| **Water** (Rill) | Rain barrel, watering post, filling channels (irrigation); a Skilled one unlocks sprinklers | Mill wheel on a stream, fish pond |
 | **Earth** (Loam) | Quarry, tilling | Clay pit, terraces that hold water |
 | Anyone | Hauling | |
 | **Wind** | | **Windmill** (locked): grind grain, pump water uphill; seed scattering; drying racks |
@@ -192,7 +195,7 @@ The factory is where you **notice who's missing**. Every job belongs to a kind o
 | Time | | Ager (cheese, wine, Heirlooms that age), a sundial that slows the day |
 | Shadow | | Night shift that never tires; a cellar |
 
-Adding a job is a recipe in `Recipes.cs` plus a blueprint line in `BuildMode`; a locked job is one `Locked(...)` line.
+Adding a job is a recipe in `Recipes.cs` plus a `Shop(...)` line in `BuildCatalog`; a locked job is one `Locked(...)` line. The menu needs no changes.
 
 ---
 

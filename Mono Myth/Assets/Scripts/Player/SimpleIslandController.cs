@@ -150,7 +150,7 @@ public class SimpleIslandController : MonoBehaviour
         var grid = TerrainGrid.Instance;
         var kb = Keyboard.current;
         var pad = Gamepad.current;
-        if (GameMenu.IsOpen) { Prompt = ""; ToolProblem = ""; cursor.SetActive(false); return; }
+        if (GameMenu.IsOpen || BuildMode.MenuOpen) { Prompt = ""; ToolProblem = ""; cursor.SetActive(false); return; }
         bool locked = FollowCamera.IsCinematic;
 
         // --- Movement ---

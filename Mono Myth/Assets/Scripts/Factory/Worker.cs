@@ -24,6 +24,8 @@ public class WorkStep
 ///            Anxious slows down alone, Curious wanders off but sings more
 /// Mood: tired Glimmers rest (a den bed is better than the ground), sleep at night,
 /// and rested Glimmers sing while they work, which makes Wonder.
+/// Growth: real work earns experience (a point per second of work, at least 3 per task). Each level makes it a
+/// little faster at flying and working; Skilled (3) and Master (5) add a perk for its job.
 /// </summary>
 public class Worker : MonoBehaviour
 {
@@ -37,6 +39,12 @@ public class Worker : MonoBehaviour
     [Range(1, 10)] public int speed = 5;
     [Range(1, 10)] public int wisdom = 5;
     [Range(0f, 1f)] public float energy = 1f;
+    [Range(1, MaxLevel)] public int level = 1;
+    public float xp;
+
+    public const int MaxLevel = 5;
+    static readonly float[] LevelXp = { 0f, 60f, 180f, 400f, 750f }; // total xp to reach level 1..5
+    static readonly string[] Ranks = { "New", "Handy", "Skilled", "Expert", "Master" };
 
     public Station Job { get; private set; }
     public string Intent { get; private set; } = "";
@@ -64,7 +72,70 @@ public class Worker : MonoBehaviour
 
     float Spd01 => (speed - 1) / 9f;
     public float Wis01 => (wisdom - 1) / 9f;
-    public float MoveSpeed => Mathf.Lerp(2f, 6f, Spd01) * (energy <= 0f ? 0.5f : 1f);
+    public float MoveSpeed => Mathf.Lerp(2f, 6f, Spd01) * LevelBoost * (energy <= 0f ? 0.5f : 1f);
+
+    // ------------------------------------------------------------ growth
+
+    /// <summary>+8% flying and working speed per level past the first.</summary>
+    public float LevelBoost => 1f + 0.08f * (level - 1);
+    public string Rank => Ranks[Mathf.Clamp(level, 1, MaxLevel) - 1];
+    public static string RankOf(int lv) => Ranks[Mathf.Clamp(lv, 1, MaxLevel) - 1];
+    /// <summary>0..1 progress toward the next level (1 at Master).</summary>
+    public float LevelProgress => level >= MaxLevel ? 1f : Mathf.InverseLerp(LevelXp[level - 1], LevelXp[level], xp);
+    public float XpToNext => level >= MaxLevel ? 0f : LevelXp[level] - xp;
+
+    /// <summary>Chance a workshop batch makes one extra.</summary>
+    public float BonusChance => level >= 5 ? 0.4f : level >= 3 ? 0.2f : 0f;
+    /// <summary>How long its watering lasts (× a normal watering).</summary>
+    public float WaterLasts => level >= 5 ? 2f : level >= 3 ? 1.5f : 1f;
+    /// <summary>How much a hauler carries per trip.</summary>
+    public int CarryMax => level >= 5 ? 8 : level >= 3 ? 6 : 4;
+    /// <summary>Extra produce when a hauler harvests.</summary>
+    public int HarvestBonus => level >= 5 ? 2 : level >= 3 ? 1 : 0;
+
+    /// <summary>What a level gives (Party page). Perks depend on the job.</summary>
+    public static string PerkText(int lv, Station job)
+    {
+        if (lv != 3 && lv != 5) return "+8% faster at flying and working";
+        bool master = lv == 5;
+        switch (job)
+        {
+            case Workshop _: return master ? "40% chance of an extra product" : "20% chance of an extra product";
+            case WateringPost _: return master ? "its watering lasts twice as long" : "its watering lasts 1.5× as long";
+            case StorageChest _: return master ? "carries 8, +2 from every harvest" : "carries 6, +1 from every harvest";
+            default: return master ? "Master of its job (perk depends on the job)" : "Skilled at its job (perk depends on the job)";
+        }
+    }
+
+    void GainXp(float amount)
+    {
+        if (level >= MaxLevel || amount <= 0f) return;
+        xp += amount;
+        while (level < MaxLevel && xp >= LevelXp[level])
+        {
+            level++;
+            OnLevelUp();
+        }
+    }
+
+    void OnLevelUp()
+    {
+        Fx.Burst(transform.position, Color.Lerp(color, Color.white, 0.5f), 35);
+        Fx.Chime(0.08f, 0.45f, 523.25f, 659.25f, 783.99f);
+        string where = Job != null ? $" at the {Job.stationName.ToLower()}" : "";
+        string perk = level == 3 || level == 5 ? $": {PerkText(level, Job)}" : "";
+        WonderHud.Toast($"{workerName} is now {Rank}{where} (level {level}){perk}.", 3.5f);
+        WonderSystem.Instance?.AddWonder(level, $"{workerName} grew");
+        Codex.Unlock("growth");
+        if (level >= 3 && element == Element.Water) Codex.Unlock("sprinkler");
+    }
+
+    /// <summary>Restore growth (loading a save).</summary>
+    public void SetGrowth(int lv, float total)
+    {
+        level = Mathf.Clamp(lv, 1, MaxLevel);
+        xp = Mathf.Max(total, LevelXp[level - 1]);
+    }
 
     static readonly Dictionary<Element, string[]> Names = new Dictionary<Element, string[]>
     {
@@ -269,13 +340,14 @@ public class Worker : MonoBehaviour
         if (step.stillValid != null && !step.stillValid()) { ClearPlan(); return; }
         var finished = step;
         step = null;
+        if (finished.busy) GainXp(Mathf.Max(finished.work, 3f)); // every finished task counts a little
         finished.done?.Invoke();
     }
 
     /// <summary>How fast it works right now, from Speed, energy and trait.</summary>
     public float WorkRate()
     {
-        float rate = Mathf.Lerp(0.6f, 1.5f, Spd01);
+        float rate = Mathf.Lerp(0.6f, 1.5f, Spd01) * LevelBoost;
         if (energy <= 0f) rate *= 0.3f;
         switch (trait)
         {
@@ -350,6 +422,7 @@ public class Worker : MonoBehaviour
         if (Time.time < nextSing) return;
         float interval = trait == Trait.Curious ? 18f : 28f;
         if (Fed) interval *= 0.65f;
+        if (level >= MaxLevel) interval *= 0.8f; // Masters love their work
         if (trait == Trait.Anxious && !FriendNear(6f)) interval *= 1.6f;
         nextSing = Time.time + interval * Random.Range(0.8f, 1.2f);
 
@@ -428,7 +501,8 @@ public class Worker : MonoBehaviour
         {
             string tired = energy < 0.2f && !resting ? " (tired)" : "";
             string fed = Fed ? " ♥" : "";
-            label.Set($"{workerName}{fed}{tired}\n<size=36>{Intent}</size>");
+            string lv = level > 1 ? $" <size=30>Lv{level}</size>" : "";
+            label.Set($"{workerName}{lv}{fed}{tired}\n<size=36>{Intent}</size>");
         }
     }
 }

@@ -131,10 +131,10 @@ public class FarmPlot : Interactable
         return true;
     }
 
-    public void Water(bool byHand)
+    public void Water(bool byHand, float lasts = 1f)
     {
         if (!Planted || Ripe) return;
-        WaterLeft = waterDays;
+        WaterLeft = waterDays * lasts;
         DryDays = 0f;
         if (!byHand) HandTended = false;
         if (Wilted)

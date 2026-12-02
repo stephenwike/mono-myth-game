@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// What a workshop makes: inputs → outputs, how long one batch takes, and which kind of
 /// Glimmer can do the work. Adding a station is adding a recipe here (plus a blueprint in
-/// BuildMode). Recipes that need an element none of your Glimmers have yet are the
+/// BuildCatalog). Recipes that need an element none of your Glimmers have yet are the
 /// "jobs nobody can do": they show up locked in build mode (docs/FACTORY_AND_FARMING.md, Job board).
 /// </summary>
 public class Recipe

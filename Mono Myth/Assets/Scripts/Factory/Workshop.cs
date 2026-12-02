@@ -134,14 +134,23 @@ public class Workshop : Station
         if (outs != null) foreach (var r in outs) output[r.id] = r.count;
     }
 
-    void MakeOne()
+    void MakeOne() => MakeOne(null);
+
+    void MakeOne(Worker by)
     {
         if (!CanRun) return;
         foreach (var (r, n) in Recipe.inputs) input[r] = In(r) - n;
         foreach (var (r, n) in Recipe.outputs) output[r] = Out(r) + n;
         if (Recipe.id == Recipes.Smelter) FactoryStats.smelted++;
         if (Recipe.id == Recipes.Kitchen) FactoryStats.cooked++;
+        if (Recipe.id == Recipes.Quarry) FactoryStats.quarried++;
         Fx.Burst(transform.position + Vector3.up * (Recipe.size.y * 0.5f + 0.2f), Worker.ResourceColor(Recipe.outputs[0].res), 12);
+        if (by != null && Random.value < by.BonusChance)
+        {
+            var (res, _) = Recipe.outputs[0];
+            output[res] = Out(res) + 1;
+            Fx.Burst(transform.position + Vector3.up * (Recipe.size.y + 0.3f), new Color(1f, 0.9f, 0.5f), 18);
+        }
     }
 
     // ------------------------------------------------------------ working
@@ -188,7 +197,7 @@ public class Workshop : Station
             w.Enqueue(new WorkStep
             {
                 intent = Recipe.verb, where = () => WorkSpot(w), work = Recipe.seconds,
-                stillValid = () => HasInputs, done = MakeOne,
+                stillValid = () => HasInputs, done = () => MakeOne(w),
             });
         }
         else

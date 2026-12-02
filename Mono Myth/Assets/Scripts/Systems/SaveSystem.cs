@@ -209,6 +209,7 @@ public class SaveSystem : MonoBehaviour
         {
             var ss = new StationState { type = st.GetType().Name, pos = st.transform.position };
             if (st is Workshop ws) { ss.recipe = ws.Recipe.id; ss.inputs = ws.CaptureInputs(); ss.outputs = ws.CaptureOutputs(); }
+            if (st is WateringPost wp) ss.recipe = wp.Kind.id;
             d.stations.Add(ss);
         }
         foreach (var p in FarmPlot.All)
@@ -222,7 +223,7 @@ public class SaveSystem : MonoBehaviour
             d.workers.Add(new WorkerState
             {
                 name = w.workerName, kind = w.kind, element = (int)w.element, color = w.color, trait = (int)w.trait,
-                speed = w.speed, wisdom = w.wisdom, energy = w.energy, fed = w.Fed, pos = w.transform.position,
+                speed = w.speed, wisdom = w.wisdom, energy = w.energy, fed = w.Fed, level = w.level, xp = w.xp, pos = w.transform.position,
                 hasJob = w.Job != null, jobType = w.Job != null ? w.Job.GetType().Name : null,
                 jobPos = w.Job != null ? w.Job.transform.position : Vector3.zero,
             });
@@ -415,7 +416,7 @@ public class SaveSystem : MonoBehaviour
                         if (recipe != null) st = Workshop.Create(grid, cell, recipe);
                         break;
                     case nameof(StorageChest): st = StorageChest.Create(grid, cell); break;
-                    case nameof(WateringPost): st = WateringPost.Create(grid, cell); break;
+                    case nameof(WateringPost): st = WateringPost.Create(grid, cell, WaterKind.Get(ss.recipe)); break;
                 }
             }
             if (st is Workshop ws) ws.RestoreContents(ss.inputs, ss.outputs);
@@ -441,6 +442,7 @@ public class SaveSystem : MonoBehaviour
             var w = Worker.Create(ws.kind, (Element)ws.element, ws.color, ws.name, (Trait)ws.trait, ws.speed, ws.wisdom, ws.pos);
             w.energy = ws.energy;
             w.Fed = ws.fed;
+            w.SetGrowth(ws.level, ws.xp);
             if (ws.hasJob)
             {
                 var job = FindStation(ws.jobType == "Smelter" ? nameof(Workshop) : ws.jobType, ws.jobPos);

@@ -5,75 +5,59 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// Place stations on the terrain grid (docs/FACTORY_AND_FARMING.md §4: snap to the same
 /// 1 m grid Loam shapes, and pay in materials, because terrain is a resource).
-///   B / D-pad up     enter / leave build mode
-///   R / D-pad right  next blueprint
-///   F / West         place on the highlighted cell
+///
+/// Two steps: a build <b>menu</b> to pick what (tabs by category, laid out from BuildCatalog,
+/// so it grows with the offerings), then <b>placing</b> it on the cell in front of you.
+///
+///   B / D-pad up            open the menu · close everything
+///   Menu:  Q/E · LB/RB       change tab (or click a tab)
+///          WASD · arrows · D-pad / stick   move · mouse hovers
+///          F · Enter · Space · A · click   pick it and start placing
+///          Esc · B(pad)      close
+///   Placing:  F / West       place (stay placing: build rows quickly)
+///             Tab · R · D-pad right   back to the menu
+///             1–5            recent blueprints
+///             Esc · B(pad)   done
 /// While building, the Glimmer tool is put away (F and R belong to building).
 ///
-/// Some blueprints are jobs nobody can do yet: they need a kind of Glimmer you haven't met
-/// (Wind, Life, Lightning...). They show in the list, locked, so you can see the shape of
-/// what's coming (docs/FACTORY_AND_FARMING.md, Job board).
+/// The "New friends" tab holds jobs nobody can do yet: they need a kind of Glimmer you
+/// haven't met (Wind, Life, Lightning...), so you can see the shape of what's coming.
 /// </summary>
 [RequireComponent(typeof(SimpleIslandController))]
 public class BuildMode : MonoBehaviour
 {
-    public class Blueprint
-    {
-        public string name;
-        public string what;
-        public (string res, int count)[] cost;
-        public System.Func<TerrainGrid, Vector2Int, Component> build;
-        public Color ghostColor;
-        public Vector3 ghostScale;
-        /// <summary>Extra placement rule: returns a problem, or null if it's fine here.</summary>
-        public System.Func<TerrainGrid, Vector2Int, string> rule;
-        /// <summary>Set for a job nobody can do yet: the kind of Glimmer it needs.</summary>
-        public string lockedFor;
-    }
+    enum State { Off, Menu, Placing }
 
-    static Blueprint Shop(string recipeId, (string, int)[] cost, System.Func<TerrainGrid, Vector2Int, string> rule = null)
-    {
-        var r = Recipes.Get(recipeId);
-        return new Blueprint
-        {
-            name = r.station, what = $"{r.Describe()} ({r.element} Glimmer)", cost = cost, rule = rule,
-            build = (g, c) => Workshop.Create(g, c, r), ghostColor = Color.Lerp(r.color, Color.white, 0.2f), ghostScale = r.size,
-        };
-    }
+    const int Cols = 3;
+    const int MaxRecent = 5;
 
-    static Blueprint Locked(string name, string what, string needs, Color color, Vector3 scale) =>
-        new Blueprint { name = name, what = what, lockedFor = needs, cost = new (string, int)[0], ghostColor = color, ghostScale = scale };
-
+    /// <summary>Building at all (menu or placing): Glimmer tools are put away.</summary>
+    public bool Active => state != State.Off;
+    /// <summary>The menu is up: the player stands still and the Mythbook keys are ignored.</summary>
+    public static bool MenuOpen { get; private set; }
+    /// <summary>Build mode used Esc (or will): the Mythbook shouldn't open on it this frame.</summary>
+    public static bool ClaimsEscape => instanceActive || escFrame == Time.frameCount;
+    public static string Line { get; private set; } = "";
     /// <summary>Has the player looked at a job nobody can do yet? (quest step)</summary>
     public static bool SawLockedJob { get; private set; }
 
-    public static readonly List<Blueprint> Blueprints = new List<Blueprint>
-    {
-        Shop(Recipes.Smelter, new[] { (Res.Stone, 6), (Res.Fiber, 3) }),
-        Shop(Recipes.Kitchen, new[] { (Res.Stone, 4), (Res.Fiber, 2) }),
-        Shop(Recipes.Quarry, new[] { (Res.Soil, 4), (Res.Fiber, 2) },
-            (g, c) => g.LevelOf(c) <= TerrainGrid.StoneLine ? null : "A quarry goes on bare stone: dig down to the stone line first."),
-        new Blueprint { name = "Den", what = "3 beds for tired Glimmers", cost = new[] { (Res.Soil, 6), (Res.Fiber, 2) },
-            build = (g, c) => Den.Create(g, c), ghostColor = new Color(0.6f, 0.5f, 0.35f), ghostScale = new Vector3(1f, 0.6f, 1f) },
-        new Blueprint { name = "Watering post", what = "a water Glimmer here waters nearby crops", cost = new[] { (Res.Soil, 4) },
-            build = (g, c) => WateringPost.Create(g, c), ghostColor = new Color(0.4f, 0.6f, 0.9f), ghostScale = new Vector3(0.6f, 0.8f, 0.6f) },
-        new Blueprint { name = "Storage chest", what = "a base for haulers", cost = new[] { (Res.Soil, 4) },
-            build = (g, c) => StorageChest.Create(g, c), ghostColor = new Color(0.7f, 0.5f, 0.3f), ghostScale = new Vector3(0.9f, 0.55f, 0.6f) },
-        Locked("Windmill", "grinds grain and pumps water uphill", "Wind", new Color(0.8f, 0.85f, 0.9f), new Vector3(0.7f, 1.8f, 0.7f)),
-        Locked("Conveyor vine", "a living belt that carries things on its own", "Life", new Color(0.4f, 0.75f, 0.35f), new Vector3(0.9f, 0.15f, 0.9f)),
-        Locked("Lamp post", "keeps workers going (and crops growing) after dark", "Lightning", new Color(0.95f, 0.95f, 0.5f), new Vector3(0.25f, 2f, 0.25f)),
-    };
+    static bool instanceActive;
+    static int escFrame = -1;
 
-    public bool Active { get; private set; }
-    public static string Line { get; private set; } = "";
+    State state;
+    int tab;
+    int index;
+    Blueprint current;
+    readonly List<Blueprint> recent = new List<Blueprint>();
+    float navCooldown;
+    Vector2 lastMouse;
 
     SimpleIslandController player;
-    int selected;
     GameObject ghost;
     Renderer ghostRenderer;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { Line = ""; SawLockedJob = false; }
+    static void ResetStatics() { Line = ""; SawLockedJob = false; MenuOpen = false; instanceActive = false; escFrame = -1; }
 
     void Awake()
     {
@@ -83,27 +67,159 @@ public class BuildMode : MonoBehaviour
         ghost.SetActive(false);
     }
 
-    void OnDestroy() { if (ghost != null) Destroy(ghost); Line = ""; }
+    void OnDestroy()
+    {
+        if (ghost != null) Destroy(ghost);
+        Line = "";
+        MenuOpen = instanceActive = false;
+    }
+
+    List<Blueprint> TabItems => BuildCatalog.In(BuildCatalog.Categories[tab]);
+
+    void SetState(State s)
+    {
+        state = s;
+        MenuOpen = s == State.Menu;
+        instanceActive = s != State.Off;
+        player.toolsSuppressed = s != State.Off;
+        if (s != State.Placing) ShowGhost(false);
+        if (s == State.Menu) Line = "";
+    }
+
+    // ------------------------------------------------------------ input
 
     void Update()
     {
         var kb = Keyboard.current;
         var pad = Gamepad.current;
         var grid = TerrainGrid.Instance;
-        if (grid == null || FollowCamera.IsCinematic || GameMenu.IsOpen) { Show(false); return; }
-
-        if ((kb != null && kb.bKey.wasPressedThisFrame) || (pad != null && pad.dpad.up.wasPressedThisFrame))
+        if (grid == null || FollowCamera.IsCinematic || GameMenu.IsOpen)
         {
-            Active = !Active;
-            WonderHud.Toast(Active ? "Build mode: [R] next blueprint · [F] place · [B] done" : "Build mode off", 2f);
+            ShowGhost(false);
+            if (GameMenu.IsOpen && state == State.Menu) SetState(State.Off);
+            return;
         }
-        player.toolsSuppressed = Active;
-        if (!Active) { Show(false); return; }
 
-        if ((kb != null && kb.rKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame))
-            selected = (selected + 1) % Blueprints.Count;
-        var bp = Blueprints[selected];
+        bool toggle = Pressed(kb?.bKey) || (pad != null && pad.dpad.up.wasPressedThisFrame);
+        bool back = Pressed(kb?.escapeKey) || (pad != null && pad.buttonEast.wasPressedThisFrame);
 
+        if (state == State.Off)
+        {
+            if (toggle) OpenMenu();
+            return;
+        }
+        if (toggle || back)
+        {
+            if (back) escFrame = Time.frameCount;
+            SetState(State.Off);
+            return;
+        }
+
+        if (state == State.Menu) MenuInput(kb, pad);
+        else PlacingInput(kb, pad, grid);
+    }
+
+    void OpenMenu()
+    {
+        SetState(State.Menu);
+        // Open where you left off: the tab and tile of what you placed last
+        if (current != null)
+        {
+            tab = Mathf.Max(0, System.Array.IndexOf(BuildCatalog.Categories, current.category));
+            index = Mathf.Max(0, TabItems.IndexOf(current));
+        }
+        index = Mathf.Clamp(index, 0, Mathf.Max(0, TabItems.Count - 1));
+    }
+
+    void MenuInput(Keyboard kb, Gamepad pad)
+    {
+        int tabs = BuildCatalog.Categories.Length;
+        if (Pressed(kb?.qKey) || (pad != null && pad.leftShoulder.wasPressedThisFrame)) SetTab((tab - 1 + tabs) % tabs);
+        if (Pressed(kb?.eKey) || (pad != null && pad.rightShoulder.wasPressedThisFrame)) SetTab((tab + 1) % tabs);
+
+        Vector2Int move = Vector2Int.zero;
+        if (Pressed(kb?.aKey) || Pressed(kb?.leftArrowKey) || (pad != null && pad.dpad.left.wasPressedThisFrame)) move.x = -1;
+        if (Pressed(kb?.dKey) || Pressed(kb?.rightArrowKey) || (pad != null && pad.dpad.right.wasPressedThisFrame)) move.x = 1;
+        if (Pressed(kb?.wKey) || Pressed(kb?.upArrowKey)) move.y = -1;
+        if (Pressed(kb?.sKey) || Pressed(kb?.downArrowKey) || (pad != null && pad.dpad.down.wasPressedThisFrame)) move.y = 1;
+        if (pad != null && move == Vector2Int.zero)
+        {
+            var stick = pad.leftStick.ReadValue();
+            navCooldown -= Time.unscaledDeltaTime;
+            if (stick.magnitude > 0.6f && navCooldown <= 0f)
+            {
+                navCooldown = 0.22f;
+                if (Mathf.Abs(stick.x) > Mathf.Abs(stick.y)) move.x = stick.x > 0 ? 1 : -1;
+                else move.y = stick.y > 0 ? -1 : 1;
+            }
+            else if (stick.magnitude < 0.3f) navCooldown = 0f;
+        }
+        if (move != Vector2Int.zero) Move(move);
+
+        bool pick = Pressed(kb?.fKey) || Pressed(kb?.enterKey) || Pressed(kb?.spaceKey) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+        if (pick) Pick(index);
+    }
+
+    void SetTab(int t)
+    {
+        tab = t;
+        index = 0;
+        if (BuildCatalog.Categories[tab] == BuildCatalog.Future) NoticeFuture();
+    }
+
+    void Move(Vector2Int m)
+    {
+        int n = TabItems.Count;
+        if (n == 0) return;
+        int next = index + m.x + m.y * Cols;
+        if (m.x != 0 && (next < 0 || next >= n || next / Cols != index / Cols))
+        {
+            // Off the end of a row: step to the neighbouring tab
+            int tabs = BuildCatalog.Categories.Length;
+            SetTab((tab + m.x + tabs) % tabs);
+            return;
+        }
+        index = Mathf.Clamp(next, 0, n - 1);
+    }
+
+    void Pick(int i)
+    {
+        var items = TabItems;
+        if (i < 0 || i >= items.Count) return;
+        index = i;
+        var bp = items[i];
+        if (bp.IsFuture) { NoticeFuture(); WonderHud.Toast($"Nobody you know can do this job. It needs a {bp.lockedFor} Glimmer.", 2.5f); return; }
+        if (!bp.IsUnlocked) { WonderHud.Toast($"Not yet: {bp.unlockHint}", 2.5f); return; }
+        StartPlacing(bp);
+    }
+
+    void StartPlacing(Blueprint bp)
+    {
+        current = bp;
+        recent.Remove(bp);
+        recent.Insert(0, bp);
+        if (recent.Count > MaxRecent) recent.RemoveAt(recent.Count - 1);
+        SetState(State.Placing);
+    }
+
+    static void NoticeFuture()
+    {
+        if (SawLockedJob) return;
+        SawLockedJob = true;
+        Codex.Unlock("unknown-jobs");
+    }
+
+    void PlacingInput(Keyboard kb, Gamepad pad, TerrainGrid grid)
+    {
+        if (Pressed(kb?.tabKey) || Pressed(kb?.rKey) || (pad != null && pad.dpad.right.wasPressedThisFrame)) { OpenMenu(); return; }
+        if (kb != null)
+        {
+            var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key };
+            for (int i = 0; i < digits.Length && i < recent.Count; i++)
+                if (digits[i].wasPressedThisFrame && recent[i].IsUnlocked) { StartPlacing(recent[i]); break; }
+        }
+
+        var bp = current;
         var cell = FrontCell(grid);
         bool ok = CanPlace(grid, cell, bp, out string problem);
 
@@ -111,18 +227,12 @@ public class BuildMode : MonoBehaviour
         ghost.transform.localScale = bp.ghostScale;
         ghost.transform.position = top + Vector3.up * (bp.ghostScale.y * 0.5f + 0.02f + Mathf.Sin(Time.time * 4f) * 0.03f);
         ghostRenderer.material.color = ok ? Color.Lerp(bp.ghostColor, Color.white, 0.35f) : new Color(0.85f, 0.3f, 0.3f);
-        Show(true);
+        ShowGhost(true);
 
-        if (bp.lockedFor != null)
-        {
-            ghostRenderer.material.color = new Color(0.55f, 0.55f, 0.6f, 1f);
-            Line = $"<color=#AAAAAA>Build: <b>{bp.name}</b>: {bp.what}</color>   <color=#FFD27A>Needs a {bp.lockedFor} Glimmer. Nobody can do this job yet.</color>   [R] next · [B] done";
-            if (!SawLockedJob) { SawLockedJob = true; Codex.Unlock("unknown-jobs"); }
-        }
-        else
-            Line = $"Build: <b>{bp.name}</b> ({CostText(bp)}): {bp.what}" + (ok ? "   [F] place" : $"   <color=#FF9A8A>{problem}</color>") + "   [R] next · [B] done";
+        string recentText = recent.Count > 1 ? "   1–" + recent.Count + " recent" : "";
+        Line = $"Placing <b>{bp.name}</b> ({CostText(bp)})" + (ok ? "   [F] place" : $"   <color=#FF9A8A>{problem}</color>") + $"   [Tab] menu{recentText} · [B] done";
 
-        if ((kb != null && kb.fKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame))
+        if (Pressed(kb?.fKey) || (pad != null && pad.buttonWest.wasPressedThisFrame))
         {
             if (!ok) { WonderHud.Toast(problem, 2f); return; }
             foreach (var (res, count) in bp.cost) Inventory.Instance?.TrySpend(res, count);
@@ -135,16 +245,147 @@ public class BuildMode : MonoBehaviour
         }
     }
 
-    void Show(bool on)
+    static bool Pressed(UnityEngine.InputSystem.Controls.KeyControl key) => key != null && key.wasPressedThisFrame;
+
+    void ShowGhost(bool on)
     {
-        if (ghost.activeSelf != on) ghost.SetActive(on);
-        if (!on) Line = "";
+        if (ghost != null && ghost.activeSelf != on) ghost.SetActive(on);
+        if (!on && state != State.Placing) Line = "";
     }
+
+    // ------------------------------------------------------------ the menu
+
+    void OnGUI()
+    {
+        if (state != State.Menu || GameMenu.IsOpen) return;
+        GUI.depth = 5;
+        var size = UiKit.Begin();
+        float W = size.x, H = size.y;
+
+        const float tileW = 168f, tileH = 66f, gap = 8f, detailW = 300f;
+        float gridW = Cols * tileW + (Cols - 1) * gap;
+        float panelW = gridW + detailW + 48f, panelH = 380f;
+        var panel = new Rect(W / 2f - panelW / 2f, H - panelH - 120f, panelW, panelH);
+        UiKit.Panel(panel, 0.78f);
+        UiKit.Outline(panel, new Color(1f, 0.83f, 0.45f, 0.35f));
+
+        var e = Event.current;
+        bool mouseMoved = (e.mousePosition - lastMouse).sqrMagnitude > 1f;
+        if (e.type == EventType.Repaint) lastMouse = e.mousePosition;
+
+        // Tabs
+        float x = panel.x + 16f, y = panel.y + 12f;
+        GUI.Label(new Rect(x, y, 80, 28), UiKit.Tint("Build", UiKit.Gold), UiKit.Text(20, bold: true));
+        float tx = x + 80f;
+        for (int t = 0; t < BuildCatalog.Categories.Length; t++)
+        {
+            string cat = BuildCatalog.Categories[t];
+            var tr = new Rect(tx, y, 118f, 28f);
+            bool on = t == tab;
+            UiKit.Fill(tr, on ? new Color(1f, 0.83f, 0.45f, 0.25f) : new Color(1f, 1f, 1f, 0.06f));
+            if (on) UiKit.Outline(tr, new Color(1f, 0.83f, 0.45f, 0.7f));
+            int count = BuildCatalog.In(cat).Count;
+            GUI.Label(tr, $"{cat} <color=#999999>{count}</color>", UiKit.Text(14, bold: on, anchor: TextAnchor.MiddleCenter));
+            if (e.type == EventType.MouseDown && tr.Contains(e.mousePosition)) { SetTab(t); e.Use(); }
+            tx += 124f;
+        }
+        GUI.Label(new Rect(panel.xMax - 160f, y + 4, 144, 22), "<color=#999999>Q / E  ·  LB / RB</color>", UiKit.Text(12, anchor: TextAnchor.MiddleRight));
+
+        // Tiles
+        var items = TabItems;
+        float gx = panel.x + 16f, gy = panel.y + 54f;
+        for (int i = 0; i < items.Count; i++)
+        {
+            var bp = items[i];
+            var r = new Rect(gx + (i % Cols) * (tileW + gap), gy + (i / Cols) * (tileH + gap), tileW, tileH);
+            if (r.Contains(e.mousePosition))
+            {
+                if (mouseMoved && e.type == EventType.Repaint && index != i) { index = i; if (bp.IsFuture) NoticeFuture(); }
+                if (e.type == EventType.MouseDown) { e.Use(); Pick(i); return; }
+            }
+            DrawTile(r, bp, i == index);
+        }
+        if (items.Count == 0) GUI.Label(new Rect(gx, gy, gridW, 30), "<color=#999999>Nothing here yet.</color>", UiKit.Text(15));
+
+        // Details
+        if (index >= 0 && index < items.Count)
+            DrawDetails(new Rect(panel.x + gridW + 32f, gy, detailW, panelH - 66f), items[index]);
+
+        GUI.Label(new Rect(panel.x, panel.yMax - 26f, panelW, 22),
+            "<color=#BBBBBB>WASD / D-pad move · [F] / Enter / A pick · click to pick · [B] / Esc close</color>",
+            UiKit.Text(13, anchor: TextAnchor.MiddleCenter));
+    }
+
+    static void DrawTile(Rect r, Blueprint bp, bool selected)
+    {
+        bool unlocked = bp.IsUnlocked;
+        bool afford = bp.Affordable;
+        UiKit.Fill(r, selected ? new Color(1f, 0.83f, 0.45f, 0.18f) : new Color(1f, 1f, 1f, 0.05f));
+        UiKit.Outline(r, selected ? UiKit.Gold : new Color(1f, 1f, 1f, 0.18f), selected ? 2f : 1f);
+
+        // Swatch: the thing's color (gray when you can't build it yet)
+        var sw = new Rect(r.x + 8, r.y + 10, 14, 14);
+        UiKit.Fill(sw, unlocked ? bp.ghostColor : new Color(0.4f, 0.4f, 0.45f));
+
+        string title = unlocked ? $"<b>{bp.name}</b>" : $"<color=#888888><b>{bp.name}</b></color>";
+        GUI.Label(new Rect(r.x + 28, r.y + 6, r.width - 34, 22), title, UiKit.Text(15));
+
+        string sub;
+        if (bp.IsFuture) sub = $"<color=#FFD27A>needs a {bp.lockedFor} Glimmer</color>";
+        else if (!unlocked) sub = "<color=#FFD27A>not yet</color>";
+        else sub = afford ? $"<color=#CCCCCC>{CostText(bp)}</color>" : $"<color=#FF9A8A>{CostText(bp)}</color>";
+        GUI.Label(new Rect(r.x + 8, r.y + 34, r.width - 14, 24), sub, UiKit.Text(13));
+    }
+
+    static void DrawDetails(Rect d, Blueprint bp)
+    {
+        float y = d.y;
+        GUI.Label(new Rect(d.x, y, d.width, 26), UiKit.Tint(bp.name, UiKit.Gold), UiKit.Text(19, bold: true)); y += 28;
+        var whatStyle = UiKit.Text(14, wrap: true);
+        float h = whatStyle.CalcHeight(new GUIContent(bp.what), d.width);
+        GUI.Label(new Rect(d.x, y, d.width, h), bp.what, whatStyle); y += h + 10;
+
+        if (bp.worker != null)
+        {
+            string who = bp.worker == "any" ? "any Glimmer (hauling)" : $"a {bp.worker} Glimmer";
+            GUI.Label(new Rect(d.x, y, d.width, 20), $"<color=#BBBBBB>Worked by</color> {who}", UiKit.Text(14)); y += 22;
+        }
+        else if (!bp.IsFuture)
+        {
+            GUI.Label(new Rect(d.x, y, d.width, 20), "<color=#BBBBBB>Runs on its own</color>", UiKit.Text(14)); y += 22;
+        }
+
+        if (bp.cost.Length > 0)
+        {
+            GUI.Label(new Rect(d.x, y, d.width, 20), "<color=#BBBBBB>Cost</color>", UiKit.Text(14)); y += 20;
+            var inv = Inventory.Instance;
+            foreach (var (res, n) in bp.cost)
+            {
+                int have = inv != null ? inv.Count(res) : n;
+                var info = ResourceInfo.Get(res);
+                UiKit.Fill(new Rect(d.x + 4, y + 5, 10, 10), info.color);
+                string c = have >= n ? "#DDDDDD" : "#FF9A8A";
+                GUI.Label(new Rect(d.x + 20, y, d.width - 20, 20), $"<color={c}>{n} {info.name}</color>  <color=#888888>(have {have})</color>", UiKit.Text(14));
+                y += 20;
+            }
+            y += 6;
+        }
+
+        string status;
+        if (bp.IsFuture) status = $"<color=#FFD27A>Nobody you know can do this job. Somewhere out there is a {bp.lockedFor} Glimmer who could.</color>";
+        else if (!bp.IsUnlocked) status = $"<color=#FFD27A>Not yet: {bp.unlockHint}</color>";
+        else if (!bp.Affordable) status = "<color=#FF9A8A>You can't afford it yet (you can still pick it to look at the spot).</color>";
+        else status = "<color=#9FE09F>Ready to build. [F] to pick it.</color>";
+        GUI.Label(new Rect(d.x, y, d.width, 60), status, UiKit.Text(14, wrap: true));
+    }
+
+    // ------------------------------------------------------------ placement rules
 
     static bool CanPlace(TerrainGrid grid, Vector2Int cell, Blueprint bp, out string problem)
     {
         problem = null;
         if (bp.lockedFor != null) { problem = $"Needs a {bp.lockedFor} Glimmer."; return false; }
+        if (bp.unlocked != null && !bp.unlocked()) { problem = $"Not yet: {bp.unlockHint}"; return false; }
         if (!grid.Exists(cell)) { problem = "No ground there."; return false; }
         if (!grid.Claimed(cell)) { problem = "Outside your domain."; return false; }
         if (grid.HasWater(cell)) { problem = "Can't build in water."; return false; }
@@ -153,15 +394,16 @@ public class BuildMode : MonoBehaviour
         foreach (var (res, count) in bp.cost)
         {
             int have = Inventory.Instance != null ? Inventory.Instance.Count(res) : 0;
-            if (have < count) { problem = $"Needs {count} {res} (you have {have})."; return false; }
+            if (have < count) { problem = $"Needs {count} {ResourceInfo.Get(res).name} (you have {have})."; return false; }
         }
         return true;
     }
 
     static string CostText(Blueprint bp)
     {
+        if (bp.cost.Length == 0) return "free";
         var parts = new List<string>();
-        foreach (var (res, count) in bp.cost) parts.Add($"{count} {res}");
+        foreach (var (res, count) in bp.cost) parts.Add($"{count} {ResourceInfo.Get(res).name}");
         return string.Join(", ", parts);
     }
 
