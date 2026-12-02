@@ -148,7 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 01a19470bbf44fe39ee2264b1e1c4d78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactorySandbox
-  dayLength: 240
+  dayLength: 90
   startingWonder: 6
   startingSeeds: 4
   startingSoil: 6

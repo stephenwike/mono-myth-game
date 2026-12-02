@@ -7,7 +7,12 @@ using UnityEngine.InputSystem;
 ///   Move        WASD / left stick
 ///   Interact    E / South          — nearest Interactable in reach
 ///   Second act  X / North          — its secondary action (assign a worker, kindle...)
-///   Use tool    F / West           — active Glimmer's selected tool on the cell in front
+///   Use tool    F / West           — active Glimmer's selected tool on the targeted cell
+///   Aim         mouse              — while the mouse is moving (and for a few seconds after),
+///                                    the cell under it is the target if it's within reach;
+///                                    otherwise the cell in front of you
+///   Click       left mouse         — on the aimed cell: interact with what's there, or use the tool
+///               right mouse        — the second action on what's there (X)
 ///   Next tool   R / D-pad right
 ///   Switch      Q / shoulders      — change active Glimmer
 ///   Terrain     T                  — toggle blocky / smooth terrain look
@@ -22,6 +27,10 @@ public class SimpleIslandController : MonoBehaviour
     public float turnSpeed = 720f;
     public float gravity = -20f;
     public float interactRadius = 2f;
+    [Tooltip("How far from you the mouse can pick a target cell.")]
+    public float mouseReach = 3.2f;
+    [Tooltip("Seconds the mouse keeps aiming after it last moved.")]
+    public float mouseAimSeconds = 4f;
     public Transform cameraTransform;
     /// <summary>Set by BuildMode: F and R belong to building, so the Glimmer tool is put away.</summary>
     public bool toolsSuppressed;
@@ -40,6 +49,12 @@ public class SimpleIslandController : MonoBehaviour
     Vector3 spawnPoint;
     GameObject cursor;
     Renderer cursorRenderer;
+    float mouseActiveUntil = -1f;
+    int targetFrame = -1;
+    Vector2Int targetCell;
+    bool targetByMouse;
+    bool targetOnCell;     // the interact target sits on the aimed cell
+    float lastTooFar = -99f;
 
     static readonly Vector3[] FollowSlots =
     {
@@ -151,7 +166,7 @@ public class SimpleIslandController : MonoBehaviour
         var kb = Keyboard.current;
         var pad = Gamepad.current;
         if (GameMenu.IsOpen || BuildMode.MenuOpen) { Prompt = ""; ToolProblem = ""; cursor.SetActive(false); return; }
-        bool locked = FollowCamera.IsCinematic;
+        bool locked = FollowCamera.IsCinematic || Tiredness.Sleeping;
 
         // --- Movement ---
         float waterY = grid != null ? grid.WaterSurfaceY(transform.position) : float.NegativeInfinity;
@@ -171,6 +186,18 @@ public class SimpleIslandController : MonoBehaviour
             var targetRot = Quaternion.LookRotation(move, Vector3.up);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
         }
+        else if (grid != null && !locked)
+        {
+            // Standing still and aiming with the mouse: turn to face the target
+            var cell = TargetCell(grid);
+            if (targetByMouse && cell != grid.WorldToCell(transform.position))
+            {
+                Vector3 to = grid.CellCenter(cell) - transform.position;
+                to.y = 0f;
+                if (to.sqrMagnitude > 0.01f)
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to, Vector3.up), turnSpeed * Time.deltaTime);
+            }
+        }
 
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
         verticalVelocity += gravity * Time.deltaTime;
@@ -180,7 +207,7 @@ public class SimpleIslandController : MonoBehaviour
         if (transform.position.y < floatY)
             verticalVelocity = Mathf.Min(4f, (floatY - transform.position.y) * 6f + 0.5f);
 
-        float s = speed * (swimming ? swimSpeedFactor : 1f);
+        float s = speed * (swimming ? swimSpeedFactor : 1f) * Tiredness.SpeedFactor;
         if (grid != null && grid.Version != seenTerrainVersion)
         {
             seenTerrainVersion = grid.Version;
@@ -214,24 +241,42 @@ public class SimpleIslandController : MonoBehaviour
             WonderHud.Toast($"Terrain: {(grid.Smooth ? "Smooth" : "Blocky")}", 1.5f);
         }
 
+        // --- Clicks: act on the aimed cell ---
+        var mouse = Mouse.current;
+        bool leftClick = mouse != null && mouse.leftButton.wasPressedThisFrame;
+        bool rightClick = mouse != null && mouse.rightButton.wasPressedThisFrame;
+        if ((leftClick || rightClick) && grid != null)
+        {
+            TargetCell(grid);
+            if (!targetByMouse)
+            {
+                leftClick = rightClick = false;
+                if (Time.unscaledTime - lastTooFar > 1.5f) { lastTooFar = Time.unscaledTime; WonderHud.Toast("Too far away: get closer.", 1.5f); }
+            }
+        }
+
         // --- Interact (E) ---
         var target = FindInteractable(out string prompt, out bool canUse);
+        bool clickHere = target != null && targetOnCell;
         Prompt = prompt ?? "";
         bool canSecond = false;
         string second = target != null ? target.GetSecondaryPrompt(Active, out canSecond) : null;
         if (second == null) canSecond = false;
         if (!string.IsNullOrEmpty(second))
             Prompt = string.IsNullOrEmpty(Prompt) ? second : Prompt + "     " + second;
-        if (target != null && canUse && (Pressed(kb?.eKey) || (pad != null && pad.buttonSouth.wasPressedThisFrame)))
+        bool clickInteract = leftClick && clickHere && canUse && !toolsSuppressed; // while placing, a click places
+        if (target != null && canUse && (Pressed(kb?.eKey) || (pad != null && pad.buttonSouth.wasPressedThisFrame) || clickInteract))
             target.Interact(Active);
-        else if (target != null && canSecond && (Pressed(kb?.xKey) || (pad != null && pad.buttonNorth.wasPressedThisFrame)))
+        else if (target != null && canSecond && (Pressed(kb?.xKey) || (pad != null && pad.buttonNorth.wasPressedThisFrame) || (rightClick && clickHere)))
             target.InteractSecondary(Active);
 
-        // --- Tools (F) ---
-        UpdateTools(grid, kb, pad);
+        // --- Tools (F, or a click on a cell with nothing to interact with) ---
+        if (leftClick && clickHere && !canUse && !toolsSuppressed && !string.IsNullOrEmpty(prompt))
+            WonderHud.Toast(prompt, 2f); // clicked something that can't be used right now: say why
+        UpdateTools(grid, kb, pad, leftClick && !clickHere);
     }
 
-    void UpdateTools(TerrainGrid grid, Keyboard kb, Gamepad pad)
+    void UpdateTools(TerrainGrid grid, Keyboard kb, Gamepad pad, bool clicked)
     {
         var g = Active;
         var tool = g != null ? g.SelectedTool : null;
@@ -245,7 +290,7 @@ public class SimpleIslandController : MonoBehaviour
         }
 
         var playerCell = grid.WorldToCell(transform.position);
-        var cell = FrontCell(grid, playerCell);
+        var cell = TargetCell(grid);
         var ctx = new ToolContext { glimmer = g, grid = grid, cell = cell, playerCell = playerCell };
         bool ok = tool.Check(ctx, out string reason);
         ToolProblem = ok ? "" : reason;
@@ -258,11 +303,52 @@ public class SimpleIslandController : MonoBehaviour
         cursorRenderer.material.color = ok ? new Color(1f, 1f, 1f) : new Color(0.9f, 0.3f, 0.3f);
         cursor.SetActive(true);
 
-        if (Pressed(kb?.fKey) || (pad != null && pad.buttonWest.wasPressedThisFrame))
+        if (Pressed(kb?.fKey) || (pad != null && pad.buttonWest.wasPressedThisFrame) || clicked)
         {
-            if (ok) { tool.Apply(ctx); g.GainXP(1); }
+            if (ok) { tool.Apply(ctx); g.GainXP(1); Tiredness.Spend(g, Tiredness.ToolCost); }
             else WonderHud.Toast(reason, 2.5f);
         }
+    }
+
+    /// <summary>
+    /// The cell you're working on: under the mouse if it's aiming and within reach, otherwise
+    /// the one in front of you. Tools, interacting and building all use it. Cached per frame.
+    /// </summary>
+    public Vector2Int TargetCell(TerrainGrid grid)
+    {
+        if (targetFrame == Time.frameCount) return targetCell;
+        targetFrame = Time.frameCount;
+        var playerCell = grid.WorldToCell(transform.position);
+        targetByMouse = MouseCell(grid, out targetCell);
+        if (!targetByMouse) targetCell = FrontCell(grid, playerCell);
+        return targetCell;
+    }
+
+    /// <summary>True while the mouse is aiming (it moved recently) at a cell within reach.</summary>
+    public bool AimingWithMouse => targetByMouse;
+
+    bool MouseCell(TerrainGrid grid, out Vector2Int cell)
+    {
+        cell = default;
+        var mouse = Mouse.current;
+        if (mouse == null) return false;
+        if (mouse.delta.ReadValue().sqrMagnitude > 4f || mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
+            mouseActiveUntil = Time.unscaledTime + mouseAimSeconds;
+        if (Time.unscaledTime > mouseActiveUntil) return false;
+        if (Gamepad.current != null && Gamepad.current.leftStick.ReadValue().sqrMagnitude > 0.1f) { mouseActiveUntil = -1f; return false; }
+
+        var cam = cameraTransform != null ? cameraTransform.GetComponent<Camera>() : Camera.main;
+        if (cam == null) return false;
+        var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+        if (!grid.RaycastCell(ray, out cell, out _))
+        {
+            // Over the Hush (no land yet): aim on the plane at your feet, so Outcrop still works
+            var plane = new Plane(Vector3.up, transform.position);
+            if (!plane.Raycast(ray, out float t)) return false;
+            cell = grid.WorldToCell(ray.GetPoint(t));
+        }
+        Vector3 c = grid.CellCenter(cell);
+        return Combatant.FlatDistance(c, transform.position) <= mouseReach;
     }
 
     /// <summary>The nearest cell in front of the player that isn't the one they stand on.</summary>
@@ -313,13 +399,14 @@ public class SimpleIslandController : MonoBehaviour
         canUse = false;
         Interactable best = null;
         float bestDist = float.MaxValue;
+        targetOnCell = false;
 
         var grid = TerrainGrid.Instance;
         Vector2Int playerCell = default, front = default;
         if (grid != null)
         {
             playerCell = grid.WorldToCell(transform.position);
-            front = FrontCell(grid, playerCell);
+            front = TargetCell(grid);
         }
 
         foreach (var col in Physics.OverlapSphere(transform.position + Vector3.up, interactRadius))
@@ -332,8 +419,8 @@ public class SimpleIslandController : MonoBehaviour
             Vector3 to = it.transform.position - transform.position;
             to.y = 0f;
             if (to.sqrMagnitude > 0.01f && Vector3.Dot(to.normalized, transform.forward) < 0f) d += 4f; // behind you
-            if (grid != null && front != playerCell && grid.WorldToCell(it.transform.position) == front) d = -1f; // the highlighted tile
-            if (d < bestDist) { bestDist = d; best = it; prompt = p; canUse = ok; }
+            if (grid != null && (front != playerCell || targetByMouse) && grid.WorldToCell(it.transform.position) == front) d = -1f; // the highlighted tile
+            if (d < bestDist) { bestDist = d; best = it; prompt = p; canUse = ok; targetOnCell = d < 0f; }
         }
         return best;
     }

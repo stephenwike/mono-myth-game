@@ -18,6 +18,7 @@ public static class Settings
         NavHud.ShowQuestBox = PlayerPrefs.GetInt("ui.questbox", 1) == 1;
         NavHud.ShowWorldMarkers = PlayerPrefs.GetInt("ui.markers", 1) == 1;
         WonderHud.ShowPickups = PlayerPrefs.GetInt("ui.pickups", 1) == 1;
+        Tiredness.ShowGauges = PlayerPrefs.GetInt("ui.energy", 1) == 1;
     }
 
     public static void Save()
@@ -28,6 +29,7 @@ public static class Settings
         PlayerPrefs.SetInt("ui.questbox", NavHud.ShowQuestBox ? 1 : 0);
         PlayerPrefs.SetInt("ui.markers", NavHud.ShowWorldMarkers ? 1 : 0);
         PlayerPrefs.SetInt("ui.pickups", WonderHud.ShowPickups ? 1 : 0);
+        PlayerPrefs.SetInt("ui.energy", Tiredness.ShowGauges ? 1 : 0);
         PlayerPrefs.Save();
     }
 }

@@ -29,6 +29,8 @@ public static class ResourceInfo
             what = "Stone that kept some of Ember's fire. Warm to the touch, forever.", from = "Smelting Stone with fire", usedFor = "Warm walls, bridges, homes for Drifters (coming)" } },
         { Res.Sunroot, new Info { name = "Sunroot", color = new Color(1f, 0.62f, 0.2f),
             what = "A round orange root that tastes like a warm afternoon. Plant one to grow more.", from = "Farm plots planted with Sunroot ([X] on an empty plot)", usedFor = "Planting, cooking Meals at a kitchen" } },
+        { Res.SleepingBag, new Info { name = "Sleeping bag", color = new Color(0.45f, 0.55f, 0.75f),
+            what = "A rolled-up bag of woven fiber. One night's sleep, anywhere.", from = "Crafting: 3 Fiber (build menu, Craft tab)", usedFor = "Sleep anywhere with [Z] (used up)" } },
         { Res.Meal, new Info { name = "Meal", color = new Color(0.95f, 0.8f, 0.45f),
             what = "Roasted Sunroot. A Glimmer that eats before bed works longer and sings more.", from = "A kitchen (Sunroot + fire)", usedFor = "Dens serve one to each Glimmer that sleeps there" } },
     };

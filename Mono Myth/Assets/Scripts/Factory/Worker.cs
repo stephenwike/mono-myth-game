@@ -62,7 +62,7 @@ public class Worker : MonoBehaviour
     bool arrived;
     float workLeft;
     bool resting;
-    Den bed;
+    IBed bed;
     float pauseUntil;
     string pauseIntent;
     float nextSing, nextWander, nextCuriosity;
@@ -72,12 +72,15 @@ public class Worker : MonoBehaviour
 
     float Spd01 => (speed - 1) / 9f;
     public float Wis01 => (wisdom - 1) / 9f;
-    public float MoveSpeed => Mathf.Lerp(2f, 6f, Spd01) * LevelBoost * (energy <= 0f ? 0.5f : 1f);
+    public float MoveSpeed => Mathf.Lerp(2f, 6f, Spd01) * LevelBoost * (energy <= 0f ? 0.7f : 1f);
 
     // ------------------------------------------------------------ growth
 
+    /// <summary>The level it works at now: a worn-out worker works like a level-1 one (never stops).</summary>
+    public int Lv => energy >= 0.3f || level <= 1 ? level : 1 + Mathf.FloorToInt((level - 1) * Mathf.Clamp01(energy / 0.3f));
+
     /// <summary>+8% flying and working speed per level past the first.</summary>
-    public float LevelBoost => 1f + 0.08f * (level - 1);
+    public float LevelBoost => 1f + 0.08f * (Lv - 1);
     public string Rank => Ranks[Mathf.Clamp(level, 1, MaxLevel) - 1];
     public static string RankOf(int lv) => Ranks[Mathf.Clamp(lv, 1, MaxLevel) - 1];
     /// <summary>0..1 progress toward the next level (1 at Master).</summary>
@@ -85,13 +88,13 @@ public class Worker : MonoBehaviour
     public float XpToNext => level >= MaxLevel ? 0f : LevelXp[level] - xp;
 
     /// <summary>Chance a workshop batch makes one extra.</summary>
-    public float BonusChance => level >= 5 ? 0.4f : level >= 3 ? 0.2f : 0f;
+    public float BonusChance => Lv >= 5 ? 0.4f : Lv >= 3 ? 0.2f : 0f;
     /// <summary>How long its watering lasts (× a normal watering).</summary>
-    public float WaterLasts => level >= 5 ? 2f : level >= 3 ? 1.5f : 1f;
+    public float WaterLasts => Lv >= 5 ? 2f : Lv >= 3 ? 1.5f : 1f;
     /// <summary>How much a hauler carries per trip.</summary>
-    public int CarryMax => level >= 5 ? 8 : level >= 3 ? 6 : 4;
+    public int CarryMax => Lv >= 5 ? 8 : Lv >= 3 ? 6 : 4;
     /// <summary>Extra produce when a hauler harvests.</summary>
-    public int HarvestBonus => level >= 5 ? 2 : level >= 3 ? 1 : 0;
+    public int HarvestBonus => Lv >= 5 ? 2 : Lv >= 3 ? 1 : 0;
 
     /// <summary>What a level gives (Party page). Perks depend on the job.</summary>
     public static string PerkText(int lv, Station job)
@@ -215,7 +218,7 @@ public class Worker : MonoBehaviour
     void OnDestroy()
     {
         if (Job != null) Job.Release(this);
-        if (bed != null) bed.Leave(this);
+        if (bed != null && bed.IsValid) bed.Leave(this);
     }
 
     /// <summary>Called by Station.Assign / Release. Drops whatever it was doing.</summary>
@@ -348,7 +351,7 @@ public class Worker : MonoBehaviour
     public float WorkRate()
     {
         float rate = Mathf.Lerp(0.6f, 1.5f, Spd01) * LevelBoost;
-        if (energy <= 0f) rate *= 0.3f;
+        if (energy <= 0f) rate *= 0.6f; // worn out: slow, never stopped
         switch (trait)
         {
             case Trait.ShowOff:
@@ -385,7 +388,7 @@ public class Worker : MonoBehaviour
     void StartRest()
     {
         resting = true;
-        bed = Den.FindBed(this);
+        bed = Beds.Find(this);
         SleptInBed = bed != null;
         // The den serves supper if there's a Meal in storage
         Fed = bed != null && Inventory.Instance != null && Inventory.Instance.TrySpend(Res.Meal, 1);
@@ -399,11 +402,12 @@ public class Worker : MonoBehaviour
 
     void Rest()
     {
+        if (bed != null && !bed.IsValid) bed = null;
         Vector3 spot = bed != null ? bed.SleepSpot(this) : transform.position;
         bool there = Hover(spot, MoveSpeed, low: true);
         if (!there) { Intent = "Going to bed"; return; }
 
-        float regen = bed != null ? 1f / 25f : 1f / 60f;
+        float regen = bed != null ? bed.Regen : 1f / 60f;
         energy = Mathf.Min(1f, energy + regen * Time.deltaTime);
         Intent = bed != null ? "Zzz… (in bed)" : "Zzz… (on the ground)";
         if (Random.value < 0.01f) Fx.Burst(transform.position + Vector3.up * 0.3f, new Color(0.7f, 0.75f, 1f), 1);
@@ -412,7 +416,8 @@ public class Worker : MonoBehaviour
         if (energy >= 1f && !nightHold)
         {
             resting = false;
-            if (bed != null) { bed.Leave(this); bed = null; }
+            if (bed != null && bed.IsValid) bed.Leave(this);
+            bed = null;
             Intent = "Up and ready";
         }
     }

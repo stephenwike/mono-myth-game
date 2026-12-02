@@ -14,9 +14,11 @@ using UnityEngine.InputSystem;
 ///          WASD · arrows · D-pad / stick   move · mouse hovers
 ///          F · Enter · Space · A · click   pick it and start placing
 ///          Esc · B(pad)      close
-///   Placing:  F / West       place (stay placing: build rows quickly)
+///   Placing:  F / West / click   place on the target cell (the mouse picks it when it's near you;
+///                            otherwise the cell in front) and keep placing, for rows
 ///             Tab · R · D-pad right   back to the menu
 ///             1–5            recent blueprints
+///             X · North · right-click   take down the house piece / cot / bed you're aiming at
 ///             Esc · B(pad)   done
 /// While building, the Glimmer tool is put away (F and R belong to building).
 ///
@@ -35,6 +37,8 @@ public class BuildMode : MonoBehaviour
     public bool Active => state != State.Off;
     /// <summary>The menu is up: the player stands still and the Mythbook keys are ignored.</summary>
     public static bool MenuOpen { get; private set; }
+    /// <summary>In build mode at all (menu or placing): [X] takes built pieces down.</summary>
+    public static bool Building => instanceActive;
     /// <summary>Build mode used Esc (or will): the Mythbook shouldn't open on it this frame.</summary>
     public static bool ClaimsEscape => instanceActive || escFrame == Time.frameCount;
     public static string Line { get; private set; } = "";
@@ -190,7 +194,20 @@ public class BuildMode : MonoBehaviour
         var bp = items[i];
         if (bp.IsFuture) { NoticeFuture(); WonderHud.Toast($"Nobody you know can do this job. It needs a {bp.lockedFor} Glimmer.", 2.5f); return; }
         if (!bp.IsUnlocked) { WonderHud.Toast($"Not yet: {bp.unlockHint}", 2.5f); return; }
+        if (bp.craftsInto != null) { CraftOne(bp); return; }
         StartPlacing(bp);
+    }
+
+    /// <summary>Crafted things go straight into your pack; the menu stays open to make more.</summary>
+    static void CraftOne(Blueprint bp)
+    {
+        var inv = Inventory.Instance;
+        if (inv == null) return;
+        if (!bp.Affordable) { WonderHud.Toast($"Needs {CostText(bp)}.", 2f); return; }
+        foreach (var (res, n) in bp.cost) inv.TrySpend(res, n);
+        inv.Add(bp.craftsInto, 1);
+        Fx.Chime(0.07f, 0.3f, 523.25f, 783.99f);
+        WonderHud.Toast($"Made a {bp.name}. You have {inv.Count(bp.craftsInto)}.", 2f);
     }
 
     void StartPlacing(Blueprint bp)
@@ -220,7 +237,7 @@ public class BuildMode : MonoBehaviour
         }
 
         var bp = current;
-        var cell = FrontCell(grid);
+        var cell = player.TargetCell(grid);
         bool ok = CanPlace(grid, cell, bp, out string problem);
 
         var top = grid.CellTop(cell);
@@ -230,9 +247,11 @@ public class BuildMode : MonoBehaviour
         ShowGhost(true);
 
         string recentText = recent.Count > 1 ? "   1–" + recent.Count + " recent" : "";
-        Line = $"Placing <b>{bp.name}</b> ({CostText(bp)})" + (ok ? "   [F] place" : $"   <color=#FF9A8A>{problem}</color>") + $"   [Tab] menu{recentText} · [B] done";
+        Line = $"Placing <b>{bp.name}</b> ({CostText(bp)})" + (ok ? "   [F] place" : $"   <color=#FF9A8A>{problem}</color>") + $"   [Tab] menu{recentText} · [X] take down · [B] done";
 
-        if (Pressed(kb?.fKey) || (pad != null && pad.buttonWest.wasPressedThisFrame))
+        var mouse = Mouse.current;
+        bool click = mouse != null && mouse.leftButton.wasPressedThisFrame && player.AimingWithMouse;
+        if (Pressed(kb?.fKey) || (pad != null && pad.buttonWest.wasPressedThisFrame) || click)
         {
             if (!ok) { WonderHud.Toast(problem, 2f); return; }
             foreach (var (res, count) in bp.cost) Inventory.Instance?.TrySpend(res, count);
@@ -350,7 +369,7 @@ public class BuildMode : MonoBehaviour
             string who = bp.worker == "any" ? "any Glimmer (hauling)" : $"a {bp.worker} Glimmer";
             GUI.Label(new Rect(d.x, y, d.width, 20), $"<color=#BBBBBB>Worked by</color> {who}", UiKit.Text(14)); y += 22;
         }
-        else if (!bp.IsFuture)
+        else if (!bp.IsFuture && bp.category != BuildCatalog.House && bp.category != BuildCatalog.Craft && bp.category != BuildCatalog.Home)
         {
             GUI.Label(new Rect(d.x, y, d.width, 20), "<color=#BBBBBB>Runs on its own</color>", UiKit.Text(14)); y += 22;
         }
@@ -375,6 +394,7 @@ public class BuildMode : MonoBehaviour
         if (bp.IsFuture) status = $"<color=#FFD27A>Nobody you know can do this job. Somewhere out there is a {bp.lockedFor} Glimmer who could.</color>";
         else if (!bp.IsUnlocked) status = $"<color=#FFD27A>Not yet: {bp.unlockHint}</color>";
         else if (!bp.Affordable) status = "<color=#FF9A8A>You can't afford it yet (you can still pick it to look at the spot).</color>";
+        else if (bp.craftsInto != null) status = $"<color=#9FE09F>[F] to make one (you have {(Inventory.Instance != null ? Inventory.Instance.Count(bp.craftsInto) : 0)}).</color>";
         else status = "<color=#9FE09F>Ready to build. [F] to pick it.</color>";
         GUI.Label(new Rect(d.x, y, d.width, 60), status, UiKit.Text(14, wrap: true));
     }
@@ -385,11 +405,15 @@ public class BuildMode : MonoBehaviour
     {
         problem = null;
         if (bp.lockedFor != null) { problem = $"Needs a {bp.lockedFor} Glimmer."; return false; }
-        if (bp.unlocked != null && !bp.unlocked()) { problem = $"Not yet: {bp.unlockHint}"; return false; }
-        if (!grid.Exists(cell)) { problem = "No ground there."; return false; }
-        if (!grid.Claimed(cell)) { problem = "Outside your domain."; return false; }
-        if (grid.HasWater(cell)) { problem = "Can't build in water."; return false; }
-        if (grid.IsBlocked(cell, out string blocked)) { problem = blocked; return false; }
+        if (!bp.IsUnlocked) { problem = $"Not yet: {bp.unlockHint}"; return false; }
+        if (!bp.footprint)
+        {
+            if (!grid.Exists(cell)) { problem = "No ground there."; return false; }
+            if (!grid.Claimed(cell)) { problem = "Outside your domain."; return false; }
+            if (grid.HasWater(cell)) { problem = "Can't build in water."; return false; }
+            if (HomePiece.At(cell) != null) { problem = "Something's already built there."; return false; }
+            if (grid.IsBlocked(cell, out string blocked)) { problem = blocked; return false; }
+        }
         if (bp.rule != null && (problem = bp.rule(grid, cell)) != null) return false;
         foreach (var (res, count) in bp.cost)
         {
@@ -407,15 +431,4 @@ public class BuildMode : MonoBehaviour
         return string.Join(", ", parts);
     }
 
-    /// <summary>The nearest cell in front of the player that isn't the one they stand on.</summary>
-    Vector2Int FrontCell(TerrainGrid grid)
-    {
-        var playerCell = grid.WorldToCell(transform.position);
-        for (float dist = 0.7f; dist <= 2f; dist += 0.1f)
-        {
-            var c = grid.WorldToCell(transform.position + transform.forward * dist);
-            if (c != playerCell) return c;
-        }
-        return playerCell;
-    }
 }

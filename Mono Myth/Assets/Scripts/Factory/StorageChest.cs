@@ -62,14 +62,16 @@ public class StorageChest : Station
         }
 
         // Farm: harvest ripe crops, plant empty plots
+        int leftForYou = 0, emptyNoSeed = 0;
         foreach (var p in FarmPlot.All)
         {
             if (Far(p.transform) || p.IsClaimed) continue;
             var plot = p;
+            if (!plot.Planted && inv.Count(plot.SeedRes) == 0) emptyNoSeed++;
             if (plot.Ripe)
             {
                 float score = 4f;
-                if (wise && plot.HandTended) score = -100f; // leave Heirlooms for your hands
+                if (wise && plot.HandTended) { score = -100f; leftForYou++; } // leave Heirlooms for your hands
                 options.Add(new Option { score = score, plan = x => HarvestAndReplant(x, plot) });
             }
             else if (!plot.Planted && inv.Count(plot.SeedRes) > 0)
@@ -81,7 +83,7 @@ public class StorageChest : Station
         options.RemoveAll(o => o.score < 0f);
         if (options.Count == 0)
         {
-            w.Enqueue(new WorkStep { intent = "Waiting for something to carry", where = () => WorkSpot(w), work = 2f, busy = false });
+            w.Enqueue(new WorkStep { intent = IdleReason(leftForYou, emptyNoSeed), where = () => WorkSpot(w), work = 2f, busy = false });
             return;
         }
 
@@ -92,6 +94,18 @@ public class StorageChest : Station
             foreach (var o in options) if (o.score > pick.score) pick = o;
         }
         pick.plan(w);
+    }
+
+    /// <summary>Why there's nothing to do, in words (shown over the hauler and on the Party page).</summary>
+    string IdleReason(int leftForYou, int emptyNoSeed)
+    {
+        if (leftForYou > 0) return $"Leaving {leftForYou} hand-tended crop{(leftForYou > 1 ? "s" : "")} for you";
+        bool anyShop = Workshop.AllWorkshops.Exists(s => !Far(s.transform));
+        bool anyPlot = FarmPlot.All.Exists(p => !Far(p.transform));
+        if (!anyShop && !anyPlot) return $"Nothing within {reach:0} m to carry (build workshops or farm nearby)";
+        if (emptyNoSeed > 0) return "Out of seeds to plant";
+        if (anyPlot && !anyShop) return "Waiting for crops to ripen";
+        return "All stocked: waiting for something to carry";
     }
 
     bool Far(Transform t) => Combatant.FlatDistance(t.position, transform.position) > reach;
@@ -202,7 +216,7 @@ public class StorageChest : Station
 
     // ------------------------------------------------------------ player
 
-    protected override string Status() => $"Haulers: {WorkerNames()}";
+    protected override string Status() => $"Haulers: {WorkerNames()} · reach {reach:0} m";
 
     public override string GetPrompt(Glimmer active, out bool canUse)
     {

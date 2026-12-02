@@ -35,6 +35,12 @@ public class GlimmerFollow : MonoBehaviour
         }
 
         Vector3 o = isActive ? new Vector3(offset.x * 0.7f, offset.y + 0.2f, 0.4f) : offset;
+        // Tired Glimmers sink, shrink a little and bob lazily
+        float tired = 0f;
+        if (Tiredness.Enabled && TryGetComponent(out Glimmer g)) tired = Mathf.Clamp01((0.4f - g.energy) / 0.4f);
+        o.y -= tired * 0.7f;
+        transform.localScale *= 1f - tired * 0.2f * t;
+        phase += Time.deltaTime * bobSpeed * -tired * 0.6f;
         Vector3 desired = target.TransformPoint(o) + Vector3.up * Mathf.Sin(Time.time * bobSpeed + phase) * bobHeight;
         transform.position = Vector3.Lerp(transform.position, desired, t);
     }

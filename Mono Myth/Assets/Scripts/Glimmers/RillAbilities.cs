@@ -14,7 +14,7 @@ public class WellTool : GlimmerTool
 
     static readonly List<Vector2Int> basin = new List<Vector2Int>();
 
-    public static int Capacity(Glimmer g) => g.level >= 3 ? 100 : g.level == 2 ? 40 : 16;
+    public static int Capacity(Glimmer g) => g.EffectiveLevel >= 3 ? 100 : g.EffectiveLevel == 2 ? 40 : 16;
 
     public override bool Check(ToolContext ctx, out string reason)
     {

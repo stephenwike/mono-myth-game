@@ -30,9 +30,17 @@ public class Glimmer : MonoBehaviour
 
     [Header("State")]
     public float bond = 0f;
+    [Tooltip("0..1: drains with work and time awake; sleep restores it (Tiredness).")]
+    [Range(0f, 1f)] public float energy = 1f;
     public Instinct currentInstinct;
 
     readonly List<GlimmerTool> available = new List<GlimmerTool>();
+
+    /// <summary>
+    /// The level it works at right now. Tiredness never stops a Glimmer, but a worn-out one
+    /// works like a beginner: below 30% energy it slips back toward level 1 (at 0%: level 1).
+    /// </summary>
+    public int EffectiveLevel => Tiredness.EffectiveLevel(level, energy);
 
     /// <summary>XP total needed for the next level, or -1 at max level.</summary>
     public int NextLevelXp => level - 1 < levelXp.Length ? levelXp[level - 1] : -1;
@@ -41,7 +49,7 @@ public class Glimmer : MonoBehaviour
     {
         available.Clear();
         foreach (var t in tools)
-            if (t != null && t.unlockLevel <= level) available.Add(t);
+            if (t != null && t.unlockLevel <= EffectiveLevel) available.Add(t);
         return available;
     }
 
@@ -63,6 +71,7 @@ public class Glimmer : MonoBehaviour
     {
         if (hearthAbility == null) return;
         hearthAbility.Execute(this, station);
+        Tiredness.Spend(this, Tiredness.HearthCost);
         GainXP(2);
     }
 

@@ -38,6 +38,12 @@ public class SaveData
     public List<StationState> stations = new List<StationState>();
     public List<PlotState> plots = new List<PlotState>();
     public List<Vector3> dens = new List<Vector3>();
+    public List<PieceState> pieces = new List<PieceState>();
+
+    public bool hasEnergy;               // saves from before tiredness don't have it
+    public float playerEnergy;
+    public bool wellRested;
+    public int nightsInBag, nightsOnCot, nightsInBed;
     public List<WorkerState> workers = new List<WorkerState>();
 
     public List<QuestState> quests = new List<QuestState>();
@@ -66,6 +72,7 @@ public class GlimmerState
     public string name;
     public int level, xp, selectedTool;
     public float bond;
+    public float energy = 1f;
 }
 
 /// <summary>A level object that existed when the level was built.</summary>
@@ -86,6 +93,14 @@ public class StationState
     public string recipe;                 // Workshop: which recipe; WateringPost: which water kind
     public List<ResCount> inputs = new List<ResCount>();
     public List<ResCount> outputs = new List<ResCount>();
+}
+
+[Serializable]
+public class PieceState
+{
+    public int kind;                      // PieceKind
+    public Vector3 pos;
+    public int uses;
 }
 
 [Serializable]

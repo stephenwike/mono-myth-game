@@ -6,7 +6,7 @@ using UnityEngine;
 /// slept in a bed is happy enough to sing at work (which makes Wonder). Without a free bed
 /// they rest on the ground: slower, and no songs next shift. Care is the efficient choice.
 /// </summary>
-public class Den : Interactable
+public class Den : Interactable, IBed
 {
     public static readonly List<Den> All = new List<Den>();
     public int beds = 3;
@@ -30,8 +30,15 @@ public class Den : Interactable
         return den;
     }
 
-    void OnEnable() => All.Add(this);
-    void OnDisable() => All.Remove(this);
+    void OnEnable() { All.Add(this); Beds.All.Add(this); }
+    void OnDisable() { All.Remove(this); Beds.All.Remove(this); }
+
+    // IBed
+    public bool HasRoom { get { sleepers.RemoveAll(s => s == null); return sleepers.Count < beds; } }
+    public float Regen => 1f / 25f;
+    public Vector3 Position => transform.position;
+    public bool IsValid => this != null;
+    public void Reserve(Worker w) { if (!sleepers.Contains(w)) sleepers.Add(w); }
 
     void Start()
     {
@@ -44,22 +51,6 @@ public class Den : Interactable
     {
         sleepers.RemoveAll(w => w == null);
         if (label != null) label.Set($"Den\n<size=36>{sleepers.Count}/{beds} sleeping</size>");
-    }
-
-    /// <summary>Nearest den with a free bed (reserves it), or null.</summary>
-    public static Den FindBed(Worker w)
-    {
-        Den best = null;
-        float bestD = float.MaxValue;
-        foreach (var d in All)
-        {
-            d.sleepers.RemoveAll(s => s == null);
-            if (d.sleepers.Count >= d.beds) continue;
-            float dist = Combatant.FlatDistance(d.transform.position, w.transform.position);
-            if (dist < bestD) { bestD = dist; best = d; }
-        }
-        if (best != null) best.sleepers.Add(w);
-        return best;
     }
 
     public void Leave(Worker w) => sleepers.Remove(w);

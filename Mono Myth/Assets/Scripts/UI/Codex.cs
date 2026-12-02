@@ -124,7 +124,7 @@ public static class Codex
         Add("song", "Doubts", "Glimmer song",
             "Your Glimmers gather and sing. Inside the song's light, Doubts are soothed and can't attack, and Wisps won't come in at all.");
 
-        foreach (var id in new[] { Res.Soil, Res.Stone, Res.Ash, Res.Seed, Res.Fiber, Res.Warmstone, Res.Sunroot, Res.Meal })
+        foreach (var id in new[] { Res.Soil, Res.Stone, Res.Ash, Res.Seed, Res.Fiber, Res.Warmstone, Res.Sunroot, Res.Meal, Res.SleepingBag })
         {
             var i = ResourceInfo.Get(id);
             Add("res." + id, "Resources", i.name, $"{i.what}\n\n<b>From:</b> {i.from}\n<b>For:</b> {i.usedFor}");
@@ -158,6 +158,10 @@ public static class Codex
             "By hand or with Rill: one plot. A channel of water: the plots touching it. A <b>rain barrel</b>: a water Glimmer covers 5 m. A <b>sprinkler</b>: 3.5 m with no one working it, but it must stand beside water. A <b>watering post</b>: two water Glimmers cover 12 m.");
         Add("sprinkler", "How it works", "Sprinklers",
             "A Skilled water Glimmer worked out how to make water go where it's needed on its own. Build a sprinkler beside a channel and it keeps everything within 3.5 m watered.");
+        Add("sleep", "How it works", "Sleep",
+            "You and your Glimmers tire as the day goes on and with every tool you use. You'll see it: you slump and slow, Glimmers dim and droop. Nobody is ever too tired to act, but a worn-out friend works like a beginner (level 1) until it rests. Sleep to recover: a <b>sleeping bag</b> (one night, anywhere) restores a little, a <b>cot</b> (three nights) more, and a <b>bed in a house</b> all of it, and you wake well rested.");
+        Add("houses", "How it works", "Houses",
+            "Walls all round (north, south, east and west) and a door make a house: it gets a roof, and beds inside it work. Build it wall by wall, or place a Hut or Cottage template and change it afterwards. Kindled Glimmers love a house bed even more than a den.");
         Add("unknown-jobs", "How it works", "Jobs nobody can do",
             "Some work needs a kind of Glimmer you haven't met: a Wind Glimmer to turn a windmill, a Life Glimmer to grow a conveyor vine, a Lightning Glimmer to light the nights. Somewhere out there, they're waiting.");
         Add("mood", "How it works", "Rest and song",

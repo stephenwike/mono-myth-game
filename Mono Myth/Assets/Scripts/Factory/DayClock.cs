@@ -68,6 +68,25 @@ public class DayClock : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Jump forward to time of day `t` (sleeping). Passing midnight starts the next day;
+    /// passing dawn announces it, like time passing normally would.
+    /// </summary>
+    public void SkipTo(float t)
+    {
+        float from = timeOfDay;
+        if (t >= 1f) t -= 1f;
+        bool wraps = t <= from;
+        if (wraps) Day++;
+        timeOfDay = t;
+        bool passedDawn = wraps ? (from < Dawn || t >= Dawn) : (from < Dawn && t >= Dawn);
+        if (passedDawn)
+        {
+            NewDay?.Invoke(Day);
+            WonderHud.Toast($"Day {Day}", 2f);
+        }
+    }
+
     public void Restore(int day, float time)
     {
         Day = Mathf.Max(1, day);

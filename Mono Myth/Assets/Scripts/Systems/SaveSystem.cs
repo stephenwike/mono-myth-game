@@ -181,7 +181,7 @@ public class SaveSystem : MonoBehaviour
             for (int i = 0; i < player.Party.Count; i++)
             {
                 var g = player.Party[i];
-                d.party.Add(new GlimmerState { name = g.glimmerName, level = g.level, xp = g.xp, bond = g.bond, selectedTool = g.selectedTool });
+                d.party.Add(new GlimmerState { name = g.glimmerName, level = g.level, xp = g.xp, bond = g.bond, selectedTool = g.selectedTool, energy = g.energy });
                 if (g == player.Active) d.activeIndex = i;
             }
         }
@@ -243,6 +243,17 @@ public class SaveSystem : MonoBehaviour
             if (e.seen) d.codexSeen.Add(e.id);
         }
         d.factoryStats = FactoryStats.Capture();
+
+        foreach (var piece in HomePiece.All)
+            if (piece != null) d.pieces.Add(new PieceState { kind = (int)piece.Kind, pos = piece.transform.position, uses = piece.UsesLeft });
+        var tired = Tiredness.Instance;
+        if (tired != null)
+        {
+            d.hasEnergy = true;
+            d.playerEnergy = tired.playerEnergy;
+            d.wellRested = tired.wellRested;
+        }
+        d.nightsInBag = Tiredness.NightsInBag; d.nightsOnCot = Tiredness.NightsOnCot; d.nightsInBed = Tiredness.NightsInBed;
         d.title = Title();
         return d;
     }
@@ -378,6 +389,7 @@ public class SaveSystem : MonoBehaviour
                 g.xp = gs.xp;
                 g.bond = gs.bond;
                 g.selectedTool = gs.selectedTool;
+                if (d.hasEnergy) g.energy = gs.energy;
             }
             player.SetActiveIndex(d.activeIndex);
             player.Teleport(d.playerPos, d.playerYaw);
@@ -386,6 +398,7 @@ public class SaveSystem : MonoBehaviour
         if (d.hasClock && DayClock.Instance != null) DayClock.Instance.Restore(d.day, d.timeOfDay);
 
         RestoreFactory(d, grid);
+        RestoreHome(d, grid);
 
         var log = QuestLog.Instance;
         if (log != null)
@@ -395,6 +408,28 @@ public class SaveSystem : MonoBehaviour
         }
         Codex.Restore(d.codexUnlocked, d.codexSeen);
         if (d.factoryStats != null) FactoryStats.Restore(d.factoryStats);
+    }
+
+    static void RestoreHome(SaveData d, TerrainGrid grid)
+    {
+        if (d.hasEnergy && Tiredness.Instance != null)
+        {
+            Tiredness.Instance.playerEnergy = d.playerEnergy;
+            Tiredness.Instance.wellRested = d.wellRested;
+        }
+        Tiredness.NightsInBag = d.nightsInBag; Tiredness.NightsOnCot = d.nightsOnCot; Tiredness.NightsInBed = d.nightsInBed;
+        if (grid == null || d.pieces == null) return;
+
+        Houses.Quiet = true;
+        foreach (var ps in d.pieces)
+        {
+            var cell = grid.WorldToCell(ps.pos);
+            var piece = HomePiece.At(cell) ?? HomePiece.Create(grid, cell, (PieceKind)ps.kind);
+            piece.UsesLeft = ps.uses;
+        }
+        Houses.MarkDirty();
+        Houses.Refresh();
+        Houses.Quiet = false;
     }
 
     static void RestoreFactory(SaveData d, TerrainGrid grid)

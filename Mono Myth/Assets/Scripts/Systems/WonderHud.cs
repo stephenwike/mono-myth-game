@@ -142,7 +142,8 @@ public class WonderHud : MonoBehaviour
         foreach (var g in player.Party)
         {
             bool on = g == a;
-            string text = on ? $"<b>{g.glimmerName} Lv{g.level}</b>" : $"{g.glimmerName} Lv{g.level}";
+            string lv = g.EffectiveLevel < g.level ? $"Lv{g.level}<color=#9AA6D8>→{g.EffectiveLevel} (tired)</color>" : $"Lv{g.level}";
+            string text = on ? $"<b>{g.glimmerName} {lv}</b>" : $"{g.glimmerName} {lv}";
             float w = UiKit.Text(14).CalcSize(new GUIContent(text)).x + 26;
             var cr = new Rect(x, r.y + 8, w, 22);
             UiKit.Fill(cr, on ? new Color(g.color.r, g.color.g, g.color.b, 0.35f) : new Color(1f, 1f, 1f, 0.07f));

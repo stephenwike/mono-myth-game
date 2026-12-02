@@ -12,6 +12,7 @@ public static class Res
     public const string Warmstone = "Warmstone"; // Stone smelted with Ember's fire
     public const string Sunroot = "Sunroot"; // a crop: food, and its own seed
     public const string Meal = "Meal";       // Sunroot cooked at a kitchen: feeds Glimmers
+    public const string SleepingBag = "Sleeping bag"; // crafted from fiber: one night's sleep anywhere
 }
 
 /// <summary>
@@ -27,8 +28,11 @@ public class Inventory : MonoBehaviour
     /// <summary>Fires on every Add (pickup notes, Codex).</summary>
     public static event System.Action<string, int> Added;
 
+    /// <summary>Free building (BuildSandbox): spending always succeeds and takes nothing.</summary>
+    public static bool Unlimited;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() => Added = null;
+    static void ResetStatics() { Added = null; Unlimited = false; }
 
     void Awake()
     {
@@ -64,6 +68,7 @@ public class Inventory : MonoBehaviour
 
     public bool TrySpend(string id, int amount)
     {
+        if (Unlimited) return true;
         if (Count(id) < amount) return false;
         counts[id] -= amount;
         return true;
@@ -80,6 +85,7 @@ public class Inventory : MonoBehaviour
 
     public bool TrySpendEarth(int amount)
     {
+        if (Unlimited) return true;
         if (Earth < amount) return false;
         int fromSoil = Mathf.Min(amount, Count(Res.Soil));
         counts[Res.Soil] = Count(Res.Soil) - fromSoil;

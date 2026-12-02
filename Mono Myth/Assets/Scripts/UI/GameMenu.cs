@@ -590,6 +590,7 @@ public class GameMenu : MonoBehaviour
         NavHud.ShowQuestBox = Toggle(ref y, r, NavHud.ShowQuestBox, "Quest box", "Your tracked quest's current step.");
         NavHud.ShowWorldMarkers = Toggle(ref y, r, NavHud.ShowWorldMarkers, "Quest markers in the world", "A marker over your goal, or an arrow at the screen edge.");
         WonderHud.ShowPickups = Toggle(ref y, r, WonderHud.ShowPickups, "Pickup notes", "\"+3 Fiber\" and friends, bottom left.");
+        Tiredness.ShowGauges = Toggle(ref y, r, Tiredness.ShowGauges, "Energy gauges (development)", "Bars for your and your Glimmers' energy. The finished game shows only the hints (slumping, dimming).");
 
     }
 

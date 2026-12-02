@@ -18,8 +18,8 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class FactorySandbox : LevelBootstrap
 {
-    [Tooltip("Real seconds per in-game day.")]
-    public float dayLength = 240f;
+    [Tooltip("Real seconds per in-game day (short in the prototype so days, crops and sleep come round quickly).")]
+    public float dayLength = 90f;
     public int startingWonder = 6;
     public int startingSeeds = 4;
     public int startingSoil = 6;
@@ -37,7 +37,9 @@ public class FactorySandbox : LevelBootstrap
         FactoryStats.Reset();
         var systems = GameSetup.CreateSystems();
         var debug = systems.AddComponent<SandboxDebug>();
-        debug.extraHelp = " · H (hold) fast time · F3 +10 Wonder";
+        debug.extraHelp = " · H (hold) fast time · F3 +10 Wonder · Z sleep (sleeping bag)";
+        systems.AddComponent<Tiredness>();
+        Tiredness.Enabled = true;
         var clock = systems.AddComponent<DayClock>();
         clock.dayLength = dayLength;
         GameSetup.EnsureLight();
@@ -122,6 +124,20 @@ public class FactorySandbox : LevelBootstrap
           .Step("Look at the jobs nobody can do yet", () => BuildMode.SawLockedJob, null, "[B] opens the build menu: look at the New friends tab. Who could do those jobs?");
         QuestLog.Instance.Add(q2, track: false);
 
+        // ---------------- Quest: homes (in the Journal) ----------------
+        var q3 = new Quest
+        {
+            id = "home.sleep", title = "A Place to Sleep",
+            summary = "Everyone gets tired. A bag on the ground, then a cot, then a house with a bed of your own.",
+        };
+        q3.Step("Make a sleeping bag", () => inv.Count(Res.SleepingBag) > 0 || Tiredness.NightsInBag > 0, null, "[B] opens the build menu: Craft tab, Sleeping bag (3 Fiber).")
+          .Step("Sleep in it when you're tired", () => Tiredness.NightsInBag > 0, null, "Watch for yawns and a slumping walk (the dev energy bars are on the left). [Z] sleeps on the bag.")
+          .Step("Build a cot", () => HomePiece.All.Exists(p => p != null && p.Kind == PieceKind.Cot), Quest.At(-3f, -10f), "Home tab. Three nights' sleep, better than a bag. It stays where you put it.")
+          .Step("Build a house", () => Houses.Rooms.Count > 0, Quest.At(-6f, -12f), "House tab: walls all round and a door, piece by piece, or place a Hut or Cottage template.")
+          .Step("Put a bed in it", () => HomePiece.All.Exists(p => p != null && p.Kind == PieceKind.Bed && p.InHouse), Quest.At(-6f, -12f), "Home tab, Bed: it only goes inside a finished house.")
+          .Step("Sleep in your own bed", () => Tiredness.NightsInBed > 0, null, "[E] on the bed. You'll wake well rested.");
+        QuestLog.Instance.Add(q3, track: false);
+
         WonderHud.Toast("Factory sandbox. Follow the quest (top right). [B] build · [X] assign/kindle · hold [H] for fast time", 7f);
     }
 
@@ -157,6 +173,7 @@ public class FactorySandbox : LevelBootstrap
             Inventory.Instance.Add(Res.Seed, 5);
             Inventory.Instance.Add(Res.Fiber, 5);
             Inventory.Instance.Add(Res.Sunroot, 3);
+            Inventory.Instance.Add(Res.Soil, 20);
         }
     }
 

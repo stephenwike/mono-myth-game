@@ -9,7 +9,7 @@ public class KindleTool : GlimmerTool
 {
     public KindleTool() { name = "Kindle"; description = "Burn away brambles."; }
 
-    static float Radius(Glimmer g) => g.level >= 2 ? 2.2f : 1.2f;
+    static float Radius(Glimmer g) => g.EffectiveLevel >= 2 ? 2.2f : 1.2f;
 
     public override bool Check(ToolContext ctx, out string reason)
     {

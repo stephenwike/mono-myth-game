@@ -34,7 +34,7 @@ public class DigTool : GlimmerTool
         Fx.Burst(ctx.grid.CellTop(ctx.cell), ctx.glimmer.color, 15);
     }
 
-    public static int LoamReach(Glimmer g) => g.level >= 3 ? 1 : 0;
+    public static int LoamReach(Glimmer g) => g.EffectiveLevel >= 3 ? 1 : 0;
 }
 
 [System.Serializable]

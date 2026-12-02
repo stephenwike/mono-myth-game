@@ -20,9 +20,13 @@ public class Blueprint
     /// <summary>Not available yet (null = always). unlockHint says how to get it.</summary>
     public System.Func<bool> unlocked;
     public string unlockHint;
+    /// <summary>Crafted into your pack instead of placed (picking it makes one).</summary>
+    public string craftsInto;
+    /// <summary>Placement covers more than one cell (house templates): checks the footprint itself.</summary>
+    public bool footprint;
 
     public bool IsFuture => lockedFor != null;
-    public bool IsUnlocked => lockedFor == null && (unlocked == null || unlocked());
+    public bool IsUnlocked => lockedFor == null && (unlocked == null || BuildCatalog.UnlockAll || unlocked());
 
     public bool Affordable
     {
@@ -42,8 +46,14 @@ public class Blueprint
 /// </summary>
 public static class BuildCatalog
 {
-    public const string Workshops = "Workshops", Water = "Water", Home = "Home", Future = "New friends";
-    public static readonly string[] Categories = { Workshops, Water, Home, Future };
+    public const string Workshops = "Workshops", Water = "Water", Home = "Home", House = "House", Craft = "Craft", Future = "New friends";
+    public static readonly string[] Categories = { Workshops, Water, Home, House, Craft, Future };
+
+    /// <summary>Free building (BuildSandbox): every blueprint with a known worker is available.</summary>
+    public static bool UnlockAll;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => UnlockAll = false;
 
     public static readonly List<Blueprint> All = new List<Blueprint>
     {
@@ -67,6 +77,21 @@ public static class BuildCatalog
         new Blueprint { name = "Storage chest", category = Home, what = "A base for haulers: they feed workshops, carry things home, harvest and replant within 25 m.",
             cost = new[] { (Res.Soil, 4) }, worker = "any",
             build = (g, c) => StorageChest.Create(g, c), ghostColor = new Color(0.7f, 0.5f, 0.3f), ghostScale = new Vector3(0.9f, 0.55f, 0.6f) },
+
+        Piece(PieceKind.Cot, Home, "Sleep here three nights anywhere (better than a sleeping bag). Fixed once placed; take it down for a little fiber back."),
+        Piece(PieceKind.Bed, Home, "Sleep fully and wake well rested. Only works inside a finished house. Kindled Glimmers love it too.",
+            (g, c) => Houses.RoomOf(c) != null ? null : "A bed must go inside a finished house (walls all round, a door)."),
+
+        // ---- House: piece by piece, or a template
+        Piece(PieceKind.EarthWall, House, "One cell of packed earth wall. Close a room in on every side (with a door) to make a house."),
+        Piece(PieceKind.StoneWall, House, "One cell of stone wall: the same, in Stone."),
+        Piece(PieceKind.Door, House, "An open doorway. A house needs at least one."),
+        Template("Hut", 1, "A one-cell room: walls all round and a door facing you. Room for one bed. Change it piece by piece later."),
+        Template("Cottage", 3, "A 3×3 room: walls all round and a door facing you. Room for beds and more. Change it piece by piece later."),
+
+        // ---- Craft (into your pack)
+        new Blueprint { name = "Sleeping bag", category = Craft, craftsInto = Res.SleepingBag, cost = new[] { (Res.Fiber, 3) },
+            what = "One night's sleep, anywhere: [Z] to use it. Restores some energy. Used up.", ghostColor = new Color(0.45f, 0.55f, 0.75f), ghostScale = Vector3.one * 0.5f },
 
         // ---- Jobs nobody can do yet
         Locked("Windmill", "Grinds grain and pumps water uphill.", "Wind", new Color(0.8f, 0.85f, 0.9f), new Vector3(0.7f, 1.8f, 0.7f)),
@@ -98,6 +123,43 @@ public static class BuildCatalog
             unlocked = unlocked, unlockHint = hint, worker = k.workers > 0 ? "Water" : null,
             build = (g, c) => WateringPost.Create(g, c, k), ghostColor = Color.Lerp(k.color, new Color(0.4f, 0.6f, 0.9f), 0.4f), ghostScale = k.size,
             rule = k.needsWaterBeside ? (g, c) => WaterBeside(g, c) ? null : "Needs water beside it (a channel or pond)." : (System.Func<TerrainGrid, Vector2Int, string>)null,
+        };
+    }
+
+    static Blueprint Piece(PieceKind kind, string category, string what, System.Func<TerrainGrid, Vector2Int, string> rule = null)
+    {
+        Color color; Vector3 scale;
+        switch (kind)
+        {
+            case PieceKind.EarthWall: color = new Color(0.58f, 0.44f, 0.3f); scale = new Vector3(1f, HomePiece.WallHeight, 1f); break;
+            case PieceKind.StoneWall: color = new Color(0.62f, 0.62f, 0.65f); scale = new Vector3(1f, HomePiece.WallHeight, 1f); break;
+            case PieceKind.Door: color = new Color(0.48f, 0.33f, 0.2f); scale = new Vector3(1f, HomePiece.WallHeight, 0.3f); break;
+            case PieceKind.Bed: color = new Color(0.55f, 0.65f, 0.85f); scale = new Vector3(0.8f, 0.4f, 0.95f); break;
+            default: color = new Color(0.75f, 0.68f, 0.5f); scale = new Vector3(0.7f, 0.3f, 0.95f); break;
+        }
+        return new Blueprint
+        {
+            name = HomePiece.NameOf(kind), category = category, what = what, cost = HomePiece.CostOf(kind), rule = rule,
+            build = (g, c) => HomePiece.Create(g, c, kind), ghostColor = color, ghostScale = scale,
+        };
+    }
+
+    static Blueprint Template(string name, int inner, string what)
+    {
+        int ring = Houses.RingCells(inner);
+        int walls = ring - 1;
+        // A template costs what its pieces cost
+        var cost = new[] { (Res.Soil, walls * 2 + 1), (Res.Fiber, 2) };
+        return new Blueprint
+        {
+            name = name, category = House, what = what, cost = cost, footprint = true,
+            rule = (g, c) => Houses.TemplateProblem(g, c, inner),
+            build = (g, c) =>
+            {
+                var player = Object.FindAnyObjectByType<SimpleIslandController>();
+                return Houses.BuildTemplate(g, c, inner, player != null ? player.transform.position : g.CellCenter(c) + Vector3.back * 5f);
+            },
+            ghostColor = new Color(0.58f, 0.44f, 0.3f), ghostScale = new Vector3(inner + 2, HomePiece.WallHeight, inner + 2),
         };
     }
 

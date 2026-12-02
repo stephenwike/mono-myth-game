@@ -195,6 +195,18 @@ public class TerrainGrid : MonoBehaviour
     /// <summary>Part of your domain with no land yet: Loam can Outcrop into it.</summary>
     public bool ClaimedHush(Vector2Int c) => Claimed(c) && !Exists(c);
     public int RawWater(Vector2Int c) => InBounds(c) ? water[c.x, c.y] : 0;
+    /// <summary>The land cell a ray (e.g. from the mouse) hits, if it hits land.</summary>
+    public bool RaycastCell(Ray ray, out Vector2Int cell, out Vector3 point)
+    {
+        cell = default;
+        point = default;
+        if (meshCollider == null || !meshCollider.Raycast(ray, out var hit, 500f)) return false;
+        point = hit.point;
+        // Nudge into the cell we hit (a hit on a step's side belongs to the cell behind it)
+        cell = WorldToCell(hit.point - hit.normal * 0.05f);
+        return true;
+    }
+
     public Vector3 CellCenter(Vector2Int c) => new Vector3(origin.x + c.x + 0.5f, 0f, origin.y + c.y + 0.5f);
 
     public bool InBounds(Vector2Int c) => c.x >= 0 && c.y >= 0 && c.x < w && c.y < d;
