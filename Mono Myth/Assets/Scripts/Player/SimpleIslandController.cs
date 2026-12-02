@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Three-quarter controller that polls the new Input System directly.
-/// Works even if PlayerInput callbacks aren't wired.
+/// Three-quarter controller. Prefers the InputSystem_Actions asset,
+/// falls back to raw Keyboard so WASD always works for the starter.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class SimpleIslandController : MonoBehaviour
@@ -16,6 +16,7 @@ public class SimpleIslandController : MonoBehaviour
     private Vector3 velocity;
     private InputAction moveAction;
     private InputAction interactAction;
+    private bool usingRawKeyboard;
 
     void Awake()
     {
@@ -23,26 +24,47 @@ public class SimpleIslandController : MonoBehaviour
         if (cameraTransform == null && Camera.main != null)
             cameraTransform = Camera.main.transform;
 
-        // Find the actions asset that Unity created
-        var asset = Object.FindAnyObjectByType<PlayerInput>()?.actions;
-        if (asset == null)
+        // Try to find the project's InputSystem_Actions asset
+        InputActionAsset asset = null;
+        var all = Resources.FindObjectsOfTypeAll<InputActionAsset>();
+        foreach (var a in all)
         {
-            var all = Resources.FindObjectsOfTypeAll<InputActionAsset>();
-            if (all.Length > 0) asset = all[0];
+            if (a != null && a.name.Contains("InputSystem_Actions"))
+            {
+                asset = a;
+                break;
+            }
         }
+        if (asset == null && all.Length > 0)
+            asset = all[0];
 
         if (asset != null)
         {
-            var map = asset.FindActionMap("Player", true);
-            moveAction = map.FindAction("Move", true);
-            interactAction = map.FindAction("Interact", true);
-            moveAction.Enable();
-            interactAction.Enable();
+            try
+            {
+                var map = asset.FindActionMap("Player", false);
+                if (map != null)
+                {
+                    moveAction = map.FindAction("Move", false);
+                    interactAction = map.FindAction("Interact", false);
+                    if (moveAction != null)
+                    {
+                        moveAction.Enable();
+                        interactAction?.Enable();
+                        Debug.Log($"Input ready via asset '{asset.name}'. Move action enabled.");
+                        return;
+                    }
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Failed to bind actions asset: " + e.Message);
+            }
         }
-        else
-        {
-            Debug.LogWarning("No InputActionAsset found. WASD will not work until one is assigned.");
-        }
+
+        // Fallback: raw keyboard
+        usingRawKeyboard = true;
+        Debug.Log("No usable InputActionAsset found — falling back to raw Keyboard (WASD/arrows + E).");
     }
 
     void Update()
@@ -50,7 +72,23 @@ public class SimpleIslandController : MonoBehaviour
         if (controller.isGrounded && velocity.y < 0)
             velocity.y = -2f;
 
-        Vector2 moveInput = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
+        Vector2 moveInput = Vector2.zero;
+        bool interact = false;
+
+        if (!usingRawKeyboard && moveAction != null)
+        {
+            moveInput = moveAction.ReadValue<Vector2>();
+            interact = interactAction != null && interactAction.WasPressedThisFrame();
+        }
+        else if (Keyboard.current != null)
+        {
+            var kb = Keyboard.current;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) moveInput.y += 1;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) moveInput.y -= 1;
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) moveInput.x -= 1;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) moveInput.x += 1;
+            interact = kb.eKey.wasPressedThisFrame;
+        }
 
         Vector3 move = Vector3.zero;
         if (cameraTransform != null)
@@ -68,12 +106,13 @@ public class SimpleIslandController : MonoBehaviour
             move = new Vector3(moveInput.x, 0, moveInput.y);
         }
 
-        controller.Move(move * speed * Time.deltaTime);
+        if (move.sqrMagnitude > 0.01f)
+            controller.Move(move.normalized * speed * Time.deltaTime);
 
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
 
-        if (interactAction != null && interactAction.WasPressedThisFrame())
+        if (interact)
             TryInteract();
     }
 
