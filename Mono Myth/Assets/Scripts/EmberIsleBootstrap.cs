@@ -1,9 +1,16 @@
 using UnityEngine;
 
 /// <summary>
-/// Builds a minimal, playable Ember Isle at runtime.
-/// Runs automatically when you press Play in ANY scene (even an empty one) —
-/// no setup needed. If you also drop it on a GameObject, it won't double-build.
+/// Builds a gray-box Ember Isle at runtime. Runs automatically when you press
+/// Play in ANY scene (even an empty one). If you also drop it on a GameObject,
+/// it won't double-build.
+///
+/// Layout (camera looks toward +Z):
+///   Ember Isle (origin) — hearth, brambles, altar
+///   → land bridge (unfolds on Manifest) →
+///   Verdant meadow (+Z) — Rill's spark, crop plot, dry spring
+///   → water bridge (Rill raises it) →
+///   Islet — a Wonder bloom
 /// </summary>
 public class EmberIsleBootstrap : MonoBehaviour
 {
@@ -26,6 +33,10 @@ public class EmberIsleBootstrap : MonoBehaviour
         Build();
     }
 
+    static readonly Color Grass = new Color(0.45f, 0.6f, 0.35f);
+    static readonly Color MeadowGrass = new Color(0.6f, 0.85f, 0.45f);
+    static readonly Color Water = new Color(0.3f, 0.6f, 0.95f);
+
     void Build()
     {
         // --- Systems ---
@@ -42,7 +53,7 @@ public class EmberIsleBootstrap : MonoBehaviour
             sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
         }
 
-        // --- Camera first, so everything else can reference it ---
+        // --- Camera ---
         Camera cam = Camera.main;
         if (cam == null)
         {
@@ -53,64 +64,90 @@ public class EmberIsleBootstrap : MonoBehaviour
         cam.enabled = true;
         cam.targetDisplay = 0;
         cam.fieldOfView = 50f;
+        cam.farClipPlane = 300f;
 
-        // --- Island ---
-        var island = Prim(PrimitiveType.Cylinder, "Island", Vector3.zero, new Vector3(20f, 0.4f, 20f), new Color(0.45f, 0.6f, 0.35f));
+        // ================= Ember Isle =================
+        // All walkable tops sit at y = 0.4
+        Shapes.Make(PrimitiveType.Cylinder, "Island", Vector3.zero, new Vector3(20f, 0.4f, 20f), Grass);
 
-        // --- Hearth (Ember tends it for a trickle of Wonder) ---
-        var hearth = Prim(PrimitiveType.Cylinder, "Hearth", new Vector3(0f, 0.55f, 0f), new Vector3(1.5f, 0.3f, 1.5f), new Color(0.5f, 0.3f, 0.2f));
-        hearth.AddComponent<Hearth>();
+        Shapes.Make(PrimitiveType.Cylinder, "Hearth", new Vector3(0f, 0.55f, 0f), new Vector3(1.5f, 0.3f, 1.5f), new Color(0.5f, 0.3f, 0.2f))
+            .AddComponent<Hearth>();
 
-        // --- Brambles (Ember burns these for Wonder) ---
         for (int i = 0; i < 5; i++)
         {
-            var pos = new Vector3(-4f + i * 1.5f, 0.75f, -4f + (i % 2) * 0.8f);
-            var b = Prim(PrimitiveType.Sphere, "Bramble", pos, Vector3.one * 0.8f, new Color(0.25f, 0.35f, 0.15f));
-            b.AddComponent<Burnable>();
+            var pos = new Vector3(-5f + i * 1.5f, 0.75f, -5f + (i % 2) * 0.8f);
+            Shapes.Make(PrimitiveType.Sphere, "Bramble", pos, Vector3.one * 0.8f, new Color(0.25f, 0.35f, 0.15f))
+                .AddComponent<Burnable>();
         }
 
-        // --- Manifestation altar + hidden meadow it reveals ---
-        var altarGo = Prim(PrimitiveType.Cube, "ManifestationAltar", new Vector3(5f, 0.9f, -5f), new Vector3(1.2f, 1f, 1.2f), new Color(0.75f, 0.7f, 0.9f));
-        var altar = altarGo.AddComponent<ManifestationAltar>();
+        var altar = Shapes.Make(PrimitiveType.Cube, "ManifestationAltar", new Vector3(4f, 0.9f, 6f), new Vector3(1.2f, 1f, 1.2f), new Color(0.75f, 0.7f, 0.9f))
+            .AddComponent<ManifestationAltar>();
         altar.wonderCost = 10;
 
-        var meadow = Prim(PrimitiveType.Cylinder, "NewMeadow", new Vector3(14f, 0.2f, -14f), new Vector3(12f, 0.3f, 12f), new Color(0.6f, 0.85f, 0.45f));
-        meadow.SetActive(false);
-        altar.regionToReveal = meadow;
+        // ================= Verdant meadow (revealed by Manifestation) =================
+        // Every direct child of this root pops in, nearest-to-altar first.
+        var region = new GameObject("Region_VerdantMeadow");
+        Transform R(GameObject go) { go.transform.SetParent(region.transform, true); return go.transform; }
 
-        // --- Player ---
+        R(Shapes.Make(PrimitiveType.Cube, "LandBridge", new Vector3(0f, 0.2f, 13.5f), new Vector3(3f, 0.4f, 8f), MeadowGrass));
+        R(Shapes.Make(PrimitiveType.Cylinder, "Meadow", new Vector3(0f, 0f, 24f), new Vector3(14f, 0.4f, 14f), MeadowGrass));
+
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i * 60f * Mathf.Deg2Rad;
+            var flower = Shapes.Make(PrimitiveType.Sphere, "Flower", new Vector3(Mathf.Cos(a) * 5f, 0.55f, 24f + Mathf.Sin(a) * 5f),
+                Vector3.one * 0.3f, Color.HSVToRGB(i / 6f, 0.4f, 1f), collider: false);
+            R(flower);
+        }
+
+        // Rill's spark — the "distant spark" from the playbook
+        var spark = Shapes.Make(PrimitiveType.Sphere, "RillSpark", new Vector3(2.5f, 1.3f, 25f), Vector3.one * 0.35f, Water);
+        var sparkLight = spark.AddComponent<Light>();
+        sparkLight.color = Water;
+        sparkLight.range = 5f;
+        sparkLight.intensity = 2f;
+        spark.AddComponent<GlimmerSpark>().glimmerName = "Rill";
+        R(spark);
+
+        R(Shapes.Make(PrimitiveType.Cube, "CropPlot", new Vector3(-3f, 0.45f, 22f), new Vector3(2f, 0.1f, 2f), Color.white))
+            .gameObject.AddComponent<CropPlot>();
+
+        // Dry spring at the far edge; the islet beyond needs a water bridge
+        var spring = Shapes.Make(PrimitiveType.Cylinder, "DrySpring", new Vector3(0f, 0.6f, 30f), new Vector3(1.2f, 0.2f, 1.2f), new Color(0.55f, 0.55f, 0.6f))
+            .AddComponent<WaterSpring>();
+        R(spring.gameObject);
+
+        R(Shapes.Make(PrimitiveType.Cylinder, "Islet", new Vector3(0f, 0f, 37f), new Vector3(7f, 0.4f, 7f), MeadowGrass));
+        var bloom = Shapes.Make(PrimitiveType.Sphere, "WonderBloom", new Vector3(0f, 0.9f, 37.5f), Vector3.one * 0.6f, new Color(1f, 0.7f, 0.95f));
+        bloom.AddComponent<WonderBloom>();
+        R(bloom);
+
+        region.SetActive(false);
+        altar.regionToReveal = region;
+
+        // Water bridge is NOT part of the region — Rill raises it
+        var waterBridge = Shapes.Make(PrimitiveType.Cube, "WaterBridge", new Vector3(0f, 0.2f, 32.25f), new Vector3(2.5f, 0.4f, 3.5f), Water);
+        waterBridge.SetActive(false);
+        spring.bridge = waterBridge;
+
+        // ================= Player + Ember =================
         var player = new GameObject("Player") { tag = "Player" };
-        player.transform.position = new Vector3(0f, 1.5f, 5f);
+        player.transform.position = new Vector3(0f, 1.5f, -3f);
         var cc = player.AddComponent<CharacterController>();
         cc.height = 1.8f;
         cc.radius = 0.4f;
         cc.center = new Vector3(0f, 0.9f, 0f);
-        var body = Prim(PrimitiveType.Capsule, "Body", Vector3.zero, new Vector3(0.8f, 0.9f, 0.8f), new Color(0.9f, 0.8f, 0.6f));
-        Destroy(body.GetComponent<Collider>());
+
+        var body = Shapes.Make(PrimitiveType.Capsule, "Body", Vector3.zero, new Vector3(0.8f, 0.9f, 0.8f), new Color(0.9f, 0.8f, 0.6f), collider: false);
         body.transform.SetParent(player.transform, false);
         body.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-        var nose = Prim(PrimitiveType.Cube, "Facing", Vector3.zero, new Vector3(0.2f, 0.2f, 0.3f), Color.black);
-        Destroy(nose.GetComponent<Collider>());
+        var nose = Shapes.Make(PrimitiveType.Cube, "Facing", Vector3.zero, new Vector3(0.2f, 0.2f, 0.3f), Color.black, collider: false);
         nose.transform.SetParent(player.transform, false);
         nose.transform.localPosition = new Vector3(0f, 1.4f, 0.4f);
 
         var controller = player.AddComponent<SimpleIslandController>();
         controller.cameraTransform = cam.transform;
-
-        // --- Ember: the first Glimmer, follows the player ---
-        var emberGo = Prim(PrimitiveType.Sphere, "Ember", player.transform.position + new Vector3(0.8f, 1.2f, 0f), Vector3.one * 0.4f, new Color(1f, 0.5f, 0.1f));
-        Destroy(emberGo.GetComponent<Collider>());
-        var glimmer = emberGo.AddComponent<Glimmer>();
-        glimmer.glimmerName = "Ember";
-        glimmer.element = Element.Fire;
-        glimmer.fieldAbility = new EmberBurnField();
-        glimmer.hearthAbility = new EmberSmeltHearth();
-        glimmer.battleAbility = new EmberBurnBattle();
-        emberGo.AddComponent<GlimmerFollow>().target = player.transform;
-        var emberLight = emberGo.AddComponent<Light>();
-        emberLight.color = new Color(1f, 0.6f, 0.2f);
-        emberLight.range = 4f;
-        controller.companion = glimmer;
+        controller.AddCompanion(GlimmerLibrary.Create("Ember", player.transform.position + new Vector3(0.8f, 1.2f, 0f)), makeActive: true);
 
         // --- Camera rig ---
         if (!cam.TryGetComponent(out FollowCamera follow))
@@ -118,37 +155,6 @@ public class EmberIsleBootstrap : MonoBehaviour
         follow.target = player.transform;
         follow.SnapToTarget();
 
-        Debug.Log("Ember Isle ready. WASD/left stick to move, E/South button to interact.");
+        Debug.Log("Ember Isle ready. WASD/left stick to move, E/South to interact, Q/shoulders to switch Glimmer.");
     }
-
-    static GameObject Prim(PrimitiveType type, string name, Vector3 pos, Vector3 scale, Color color)
-    {
-        var go = GameObject.CreatePrimitive(type);
-        go.name = name;
-        go.transform.position = pos;
-        go.transform.localScale = scale;
-        go.GetComponent<Renderer>().material.color = color;
-
-        // Unity's Cylinder primitive ships with a CapsuleCollider. On a flat, wide cylinder
-        // (like the island) the capsule degenerates into a huge sphere, so swap in a
-        // MeshCollider that matches the visible shape.
-        if (type == PrimitiveType.Cylinder)
-        {
-            DestroyImmediate(go.GetComponent<Collider>());
-            go.AddComponent<MeshCollider>().convex = true; // a cylinder is already convex
-        }
-        return go;
-    }
-}
-
-/// <summary>Marker: Ember's field ability can burn this.</summary>
-public class Burnable : MonoBehaviour { }
-
-/// <summary>Marker: where a Glimmer's hearth ability is used. Has a cooldown so it can't be spammed.</summary>
-public class Hearth : MonoBehaviour
-{
-    public float cooldown = 5f;
-    float readyAt;
-    public bool Ready => Time.time >= readyAt;
-    public void Consume() => readyAt = Time.time + cooldown;
 }

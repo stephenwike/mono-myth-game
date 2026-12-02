@@ -8,7 +8,7 @@ public class WonderSystem : MonoBehaviour
     public static WonderSystem Instance { get; private set; }
 
     public int currentWonder = 0;
-    public UnityEngine.Events.UnityEvent<int> onWonderChanged;
+    public UnityEngine.Events.UnityEvent<int> onWonderChanged = new UnityEngine.Events.UnityEvent<int>();
 
     void Awake()
     {
@@ -16,10 +16,16 @@ public class WonderSystem : MonoBehaviour
         Instance = this;
     }
 
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     public void AddWonder(int amount, string reason = "")
     {
         currentWonder += amount;
         onWonderChanged?.Invoke(currentWonder);
+        Fx.Chime(0.08f, 0.35f, 1318.5f, 1568f);
         Debug.Log($"Wonder +{amount} ({reason}). Total: {currentWonder}");
     }
 

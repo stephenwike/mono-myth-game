@@ -1,10 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
 /// Three-quarter view controller. Reads Keyboard and Gamepad directly
-/// (no actions asset required), turns to face movement, and interacts
-/// with whatever is nearest within reach.
+/// (no actions asset required), turns to face movement, keeps a party of
+/// Glimmers (Q / shoulder buttons to switch the active one), and interacts
+/// with the nearest Interactable in reach.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class SimpleIslandController : MonoBehaviour
@@ -14,19 +16,55 @@ public class SimpleIslandController : MonoBehaviour
     public float gravity = -20f;
     public float interactRadius = 2f;
     public Transform cameraTransform;
-    public Glimmer companion;
 
-    /// <summary>What pressing interact would do right now (shown by the HUD). Empty if nothing.</summary>
+    /// <summary>What's in reach right now (shown by the HUD). Empty if nothing.</summary>
     public string Prompt { get; private set; } = "";
+    public IReadOnlyList<Glimmer> Party => party;
+    public Glimmer Active => party.Count > 0 ? party[activeIndex] : null;
 
+    readonly List<Glimmer> party = new List<Glimmer>();
+    int activeIndex;
     CharacterController controller;
     float verticalVelocity;
+    Vector3 spawnPoint;
 
-    void Awake() => controller = GetComponent<CharacterController>();
+    static readonly Vector3[] FollowSlots =
+    {
+        new Vector3(0.8f, 1.6f, -0.3f),
+        new Vector3(-0.8f, 1.6f, -0.3f),
+        new Vector3(0f, 1.9f, -0.8f),
+    };
+
+    void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        spawnPoint = transform.position;
+    }
+
+    public void AddCompanion(Glimmer g, bool makeActive)
+    {
+        if (g == null || party.Contains(g)) return;
+        party.Add(g);
+        if (g.TryGetComponent(out GlimmerFollow follow))
+        {
+            follow.target = transform;
+            follow.offset = FollowSlots[(party.Count - 1) % FollowSlots.Length];
+        }
+        if (makeActive || party.Count == 1) SetActive(party.Count - 1);
+        else SetActive(activeIndex);
+    }
+
+    void SetActive(int index)
+    {
+        activeIndex = index;
+        for (int i = 0; i < party.Count; i++)
+            if (party[i].TryGetComponent(out GlimmerFollow f)) f.isActive = i == activeIndex;
+    }
 
     void Update()
     {
-        Vector2 input = ReadMove();
+        bool locked = FollowCamera.IsCinematic;
+        Vector2 input = locked ? Vector2.zero : ReadMove();
         Vector3 move = new Vector3(input.x, 0f, input.y);
 
         if (cameraTransform != null)
@@ -48,19 +86,27 @@ public class SimpleIslandController : MonoBehaviour
 
         controller.Move((move * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
 
-        // Respawn if you walk off the island
+        // Respawn if you walk off the edge
         if (transform.position.y < -10f)
         {
             controller.enabled = false;
-            transform.position = new Vector3(0f, 1.5f, 5f);
+            transform.position = spawnPoint;
             controller.enabled = true;
             verticalVelocity = 0f;
         }
 
-        var target = FindInteractable(out string prompt);
-        Prompt = prompt;
-        if (target != null && InteractPressed())
-            Interact(target);
+        if (locked) { Prompt = ""; return; }
+
+        if (party.Count > 1 && SwitchPressed(out int dir))
+        {
+            SetActive((activeIndex + dir + party.Count) % party.Count);
+            WonderHud.Toast($"{Active.glimmerName} is ready", 1.5f);
+        }
+
+        var target = FindInteractable(out string prompt, out bool canUse);
+        Prompt = prompt ?? "";
+        if (target != null && canUse && InteractPressed())
+            target.Interact(Active);
     }
 
     static Vector2 ReadMove()
@@ -87,45 +133,33 @@ public class SimpleIslandController : MonoBehaviour
             || (pad != null && pad.buttonSouth.wasPressedThisFrame);
     }
 
-    /// <summary>Nearest thing in reach that we can do something with.</summary>
-    Component FindInteractable(out string prompt)
+    static bool SwitchPressed(out int dir)
     {
-        prompt = "";
-        Component best = null;
-        float bestDist = float.MaxValue;
-        foreach (var col in Physics.OverlapSphere(transform.position + Vector3.up, interactRadius))
-        {
-            Component c = null;
-            string p = null;
-
-            if (companion != null && col.TryGetComponent(out Burnable burnable))
-            { c = burnable; p = $"[E] {companion.glimmerName}: Burn bramble"; }
-            else if (companion != null && col.TryGetComponent(out Hearth hearth))
-            { c = hearth; p = hearth.Ready ? $"[E] {companion.glimmerName}: Tend hearth" : "Hearth is warm (resting)"; }
-            else if (col.TryGetComponent(out ManifestationAltar altar))
-            { c = altar; p = $"[E] Manifest ({altar.wonderCost} Wonder)"; }
-
-            if (c == null) continue;
-            float d = (col.ClosestPoint(transform.position) - transform.position).sqrMagnitude;
-            if (d < bestDist) { bestDist = d; best = c; prompt = p; }
-        }
-        return best;
+        var kb = Keyboard.current;
+        var pad = Gamepad.current;
+        dir = 1;
+        if ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame)) return true;
+        if (pad != null && pad.leftShoulder.wasPressedThisFrame) { dir = -1; return true; }
+        return false;
     }
 
-    void Interact(Component target)
+    /// <summary>Nearest Interactable in reach that has something to say.</summary>
+    Interactable FindInteractable(out string prompt, out bool canUse)
     {
-        switch (target)
+        prompt = null;
+        canUse = false;
+        Interactable best = null;
+        float bestDist = float.MaxValue;
+
+        foreach (var col in Physics.OverlapSphere(transform.position + Vector3.up, interactRadius))
         {
-            case Burnable b:
-                companion.UseField(b.transform.position);
-                break;
-            case Hearth h when h.Ready:
-                companion.UseHearth();
-                h.Consume();
-                break;
-            case ManifestationAltar a:
-                a.AttemptManifest();
-                break;
+            if (!col.TryGetComponent(out Interactable it)) continue;
+            string p = it.GetPrompt(Active, out bool ok);
+            if (p == null) continue;
+
+            float d = (col.ClosestPoint(transform.position) - transform.position).sqrMagnitude;
+            if (d < bestDist) { bestDist = d; best = it; prompt = p; canUse = ok; }
         }
+        return best;
     }
 }
