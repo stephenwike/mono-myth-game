@@ -1,9 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Builds the gray-box vertical slice at runtime. Runs automatically when you press
-/// Play in ANY scene (even an empty one). If you also drop it on a GameObject,
-/// it won't double-build.
+/// Builds the gray-box vertical slice at runtime. It's the default level: pressing Play
+/// in a scene with no LevelBootstrap builds this (see LevelBootstrap.AutoBuild).
 ///
 /// The slice is gated by Glimmers. Each new friend is the key to the next beat:
 ///
@@ -15,63 +14,21 @@ using UnityEngine;
 ///        │  open gap in the Hush: Loam Lv2 Outcrop builds across
 ///   Islet                 Wonder bloom + the next story beat
 /// </summary>
-public class EmberIsleBootstrap : MonoBehaviour
+public class EmberIsleBootstrap : LevelBootstrap
 {
-    static bool built;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() => built = false;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void AutoBuild()
-    {
-        if (FindAnyObjectByType<EmberIsleBootstrap>() == null)
-            new GameObject("EmberIsleBootstrap").AddComponent<EmberIsleBootstrap>();
-    }
-
-    void Awake()
-    {
-        if (built) { Destroy(gameObject); return; }
-        built = true;
-        Build();
-    }
-
     const int G = 4; // ground level (×0.5 m = 2 m)
-    static readonly Color Grass = new Color(0.5f, 0.68f, 0.38f);
-    static readonly Color Dirt = new Color(0.48f, 0.36f, 0.26f);
-    static readonly Color Water = new Color(0.3f, 0.6f, 0.95f);
+    static readonly Color Water = GameSetup.Water;
 
     TerrainGrid grid;
 
-    void Build()
+    protected override void Build()
     {
-        // --- Systems ---
-        var systems = new GameObject("Systems");
-        systems.AddComponent<WonderSystem>();
-        systems.AddComponent<WonderHud>();
-
-        if (FindAnyObjectByType<Light>() == null)
-        {
-            var sun = new GameObject("Sun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.intensity = 1.2f;
-            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-        }
-
-        Camera cam = Camera.main;
-        if (cam == null)
-        {
-            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
-            cam = camGo.AddComponent<Camera>();
-            camGo.AddComponent<AudioListener>();
-        }
-        cam.enabled = true;
-        cam.targetDisplay = 0;
-        cam.fieldOfView = 50f;
-        cam.farClipPlane = 300f;
+        GameSetup.CreateSystems();
+        GameSetup.EnsureLight();
+        var cam = GameSetup.EnsureCamera();
 
         // ================= Terrain =================
-        grid = TerrainGrid.Create(new Vector2(-16f, -14f), 32, 60, Grass, Dirt, Water);
+        grid = TerrainGrid.Create(new Vector2(-16f, -14f), 32, 60, GameSetup.Grass, GameSetup.Dirt, GameSetup.Water);
         BuildEmberIsle();
         var region = BuildMeadowRegion(out var loamSpark);
 
@@ -90,31 +47,9 @@ public class EmberIsleBootstrap : MonoBehaviour
         altar.regionObjects = region;
 
         // ================= Player + Ember =================
-        var player = new GameObject("Player") { tag = "Player" };
-        player.transform.position = new Vector3(0f, grid.SurfaceY(new Vector3(0f, 0f, -3f)) + 0.05f, -3f);
-        var cc = player.AddComponent<CharacterController>();
-        cc.height = 1.8f;
-        cc.radius = 0.4f;
-        cc.center = new Vector3(0f, 0.9f, 0f);
-        cc.stepOffset = 0.6f;  // one terrain level (0.5 m) is a step; two is a wall
-        cc.slopeLimit = 50f;
-
-        var body = Shapes.Make(PrimitiveType.Capsule, "Body", Vector3.zero, new Vector3(0.8f, 0.9f, 0.8f), new Color(0.9f, 0.8f, 0.6f), collider: false);
-        body.transform.SetParent(player.transform, false);
-        body.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-        var nose = Shapes.Make(PrimitiveType.Cube, "Facing", Vector3.zero, new Vector3(0.2f, 0.2f, 0.3f), Color.black, collider: false);
-        nose.transform.SetParent(player.transform, false);
-        nose.transform.localPosition = new Vector3(0f, 1.4f, 0.4f);
-
-        var controller = player.AddComponent<SimpleIslandController>();
-        controller.cameraTransform = cam.transform;
-        controller.AddCompanion(GlimmerLibrary.Create("Ember", player.transform.position + new Vector3(0.8f, 1.2f, 0f)), makeActive: true);
-
-        if (!cam.TryGetComponent(out FollowCamera follow))
-            follow = cam.gameObject.AddComponent<FollowCamera>();
-        follow.target = player.transform;
-        follow.showcasePullBack = 3f;
-        follow.SnapToTarget();
+        var player = GameSetup.CreatePlayer(grid, cam, 0f, -3f);
+        GameSetup.AddGlimmer(player, "Ember", makeActive: true);
+        cam.GetComponent<FollowCamera>().showcasePullBack = 3f;
 
         Debug.Log("Ember Isle ready. WASD move · E interact · F use tool · R next tool · Q switch Glimmer · T terrain look.");
     }
@@ -213,20 +148,6 @@ public class EmberIsleBootstrap : MonoBehaviour
 
     // --------------------------------------------------------------- helpers
 
-    /// <summary>Put an object on the terrain at (x, z), `lift` meters above the ground.</summary>
-    GameObject Place(GameObject go, float x, float z, float lift)
-    {
-        var p = new Vector3(x, 0f, z);
-        p.y = grid.SurfaceY(p) + lift;
-        go.transform.position = p;
-        return go;
-    }
-
-    static void AddGlow(GameObject go, Color color)
-    {
-        var l = go.AddComponent<Light>();
-        l.color = color;
-        l.range = 5f;
-        l.intensity = 2f;
-    }
+    GameObject Place(GameObject go, float x, float z, float lift) => GameSetup.Place(grid, go, x, z, lift);
+    static void AddGlow(GameObject go, Color color) => GameSetup.AddGlow(go, color);
 }

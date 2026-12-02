@@ -131,6 +131,20 @@ public class TerrainGrid : MonoBehaviour
         if (InBounds(c) && height[c.x, c.y] >= 0) { height[c.x, c.y] = level; meshDirty = colliderDirty = true; }
     }
 
+    /// <summary>Authoring: set the water surface level on an existing land cell.</summary>
+    public void SetWaterAt(Vector3 world, int level)
+    {
+        var c = WorldToCell(world);
+        if (InBounds(c) && height[c.x, c.y] >= 0) { water[c.x, c.y] = level; meshDirty = true; }
+    }
+
+    /// <summary>
+    /// What digging out the top layer of a cell at this level yields.
+    /// Terrain is a resource: the upper ground is Soil, deeper down is Stone.
+    /// </summary>
+    public static string MaterialOfLayer(int level) => level > StoneLine ? Res.Soil : Res.Stone;
+    public const int StoneLine = 2; // levels 1..2 (the bottom metre) are stone
+
     public void ClaimDisc(Vector2 center, float radius, int regionId)
     {
         for (int i = 0; i < w; i++)

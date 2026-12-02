@@ -35,6 +35,19 @@ Annex ── a Doubt guards Loam's spark   ← boss → Glimmer gate
 Islet ── Wonder bloom + the next story beat
 ```
 
+## Terrain is a resource (decided)
+
+Shaping land is not free. **Dig gives you what you remove; building spends it.** The dirt you dig becomes the bridge you build, which ties the Sandbox layer to the Factory layer.
+
+| Action | Effect (gray-box values) |
+|---|---|
+| Dig | +1 **Soil** per cell (upper ground) or +1 **Stone** (bottom metre, levels ≤ 2) |
+| Heap | −1 earth per cell (Soil first, then Stone) |
+| Outcrop | −2 earth per new cell |
+| Kindle / burn brambles | +1 **Ash** each (future: fertilizer) |
+
+Next questions: do Soil and Stone build *different* things (Stone for walls/structures)? Does the factory refine them (Stone → Warmstone via Ember, per PLAYBOOK)?
+
 ## World model (terrain)
 
 - Grid of 1 m cells, each with an integer ground level (0.5 m steps) and an optional water level.

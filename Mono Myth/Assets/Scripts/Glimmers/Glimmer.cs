@@ -79,6 +79,15 @@ public class Glimmer : MonoBehaviour
         }
     }
 
+    /// <summary>Debug: jump straight to a level (XP set to that level's threshold).</summary>
+    public void SetLevel(int newLevel)
+    {
+        level = Mathf.Clamp(newLevel, 1, levelXp.Length + 1);
+        xp = level >= 2 ? levelXp[level - 2] : 0;
+    }
+
+    public int MaxLevel => levelXp.Length + 1;
+
     void AnnounceLevelUp()
     {
         var learned = new List<string>();

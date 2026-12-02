@@ -50,7 +50,17 @@ public class WonderHud : MonoBehaviour
         if (player == null) player = FindAnyObjectByType<SimpleIslandController>();
 
         int wonder = WonderSystem.Instance != null ? WonderSystem.Instance.currentWonder : 0;
-        GUI.Label(new Rect(20, 14, 500, 42), $"Wonder: {wonder}", big);
+        GUI.Label(new Rect(20, 14, 240, 42), $"Wonder: {wonder}", big);
+
+        // Resources, next to Wonder
+        if (Inventory.Instance != null)
+        {
+            var inv = new System.Text.StringBuilder();
+            foreach (var (id, count) in Inventory.Instance.All())
+                inv.Append($"{id} <b>{count}</b>   ");
+            if (inv.Length > 0)
+                GUI.Label(new Rect(260, 22, W - 280, 30), inv.ToString(), small);
+        }
 
         if (player != null && player.Party.Count > 0)
         {
@@ -88,6 +98,9 @@ public class WonderHud : MonoBehaviour
 
         if (toast != null && Time.time < toastUntil)
             GUI.Label(new Rect(40, 160, W - 80, 70), toast, center);
+
+        if (SandboxDebug.Instance != null)
+            GUI.Label(new Rect(20, H - 60, W - 40, 28), $"<color=#FFD27A>{SandboxDebug.Help}</color>", hint);
 
         string terrain = TerrainGrid.Instance != null ? (TerrainGrid.Instance.Smooth ? "Smooth" : "Blocky") : "-";
         GUI.Label(new Rect(20, H - 34, W - 40, 28),

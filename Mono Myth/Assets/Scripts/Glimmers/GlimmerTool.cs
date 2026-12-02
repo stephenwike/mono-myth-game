@@ -34,6 +34,11 @@ public abstract class GlimmerTool
                 yield return center + new Vector2Int(dx, dz);
     }
 
+    // ---- resources (no Inventory in the scene = building is free) ----
+
+    protected static bool HasEarth(int amount) => Inventory.Instance == null || Inventory.Instance.Earth >= amount;
+    protected static bool SpendEarth(int amount) => Inventory.Instance == null || Inventory.Instance.TrySpendEarth(amount);
+
     protected static bool CanReshape(TerrainGrid grid, Vector2Int c, int delta, ref string reason)
     {
         if (!grid.Exists(c)) { reason = "No ground there."; return false; }

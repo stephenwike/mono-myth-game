@@ -37,7 +37,10 @@ public class KindleTool : GlimmerTool
             }
         }
         if (burned > 0)
+        {
             WonderSystem.Instance?.AddWonder(3 * burned, "burned brambles");
+            Inventory.Instance?.Add(Res.Ash, burned);
+        }
         return burned;
     }
 }
