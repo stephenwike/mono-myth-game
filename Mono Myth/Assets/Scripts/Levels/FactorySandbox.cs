@@ -133,7 +133,8 @@ public class FactorySandbox : LevelBootstrap
         q3.Step("Make a sleeping bag", () => inv.Count(Res.SleepingBag) > 0 || Tiredness.NightsInBag > 0, null, "[B] opens the build menu: Craft tab, Sleeping bag (3 Fiber).")
           .Step("Sleep in it when you're tired", () => Tiredness.NightsInBag > 0, null, "Watch for yawns and a slumping walk (the dev energy bars are on the left). [Z] sleeps on the bag.")
           .Step("Build a cot", () => HomePiece.All.Exists(p => p != null && p.Kind == PieceKind.Cot), Quest.At(-3f, -10f), "Home tab. Three nights' sleep, better than a bag. It stays where you put it.")
-          .Step("Build a house", () => Houses.Rooms.Count > 0, Quest.At(-6f, -12f), "House tab: walls all round and a door, piece by piece, or place a Hut or Cottage template.")
+          .Step("Lay a foundation", () => Foundation.All.Count > 0, Quest.At(-6f, -12f), "House tab, Foundation (1 Stone a cell). Hold and sweep to lay a floor. It must be level: dig or heap with Loam where the ground is uneven.")
+          .Step("Build a house", () => Houses.Rooms.Count > 0, Quest.At(-6f, -12f), "Walls all round and a door, on the foundation (House tab). Or place a Hut or Cottage template: it lays its own foundation.")
           .Step("Put a bed in it", () => HomePiece.All.Exists(p => p != null && p.Kind == PieceKind.Bed && p.InHouse), Quest.At(-6f, -12f), "Home tab, Bed: it only goes inside a finished house.")
           .Step("Sleep in your own bed", () => Tiredness.NightsInBed > 0, null, "[E] on the bed. You'll wake well rested.");
         QuestLog.Instance.Add(q3, track: false);

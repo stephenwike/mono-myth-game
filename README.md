@@ -47,7 +47,7 @@ Sandbox debug keys: **[ / ]** active Glimmer level down/up · **F2** +20 Soil +1
 | `Glimmers/` | `Glimmer` (Field tools / Hearth / Battle, XP + levels), `GlimmerTool` + per-Glimmer tools, `GlimmerLibrary` (add new Glimmers here), follow behavior |
 | `Interaction/` | `Interactable` base + world objects (bramble, hearth, crop plot, spark, boss gate, story beat, bloom) |
 | `Factory/` | `DayClock`, `Worker` (kindled Glimmers: jobs, energy, traits, songs), `Station` base + `Workshop` (runs a `Recipe` from `Recipes`), `StorageChest` (haulers), `WateringPost`; `FarmPlot`, `Den`, `BuildMode` (menu + placing) + `BuildCatalog` (everything buildable) |
-| `Home/` | `Tiredness` (energy, hints, sleep, dev gauges), `Beds` (worker beds), `HomePiece` (walls, doors, beds, cots), `Houses` (room detection, roofs, templates) |
+| `Home/` | `Tiredness` (energy, hints, sleep, dev gauges), `Beds` (worker beds), `Foundation` (level floors, uneven-ground rules), `HomePiece` (walls, doors, beds, cots), `Houses` (room detection, roofs, templates) |
 | `Combat/` | `Combatant` (health, elements, Steam reactions), `GlimmerFighter` (stat-driven AI), `DoubtAI`, `PlayerFighter`, `CombatDirector` (waves, combos), `CombatHud` |
 | `World/` | `TerrainGrid`: editable cell terrain + water, blocky/smooth meshing, Manifestation reveal |
 | `Player/` | Controller: movement, Glimmer party, interaction |

@@ -24,6 +24,10 @@ public class Blueprint
     public string craftsInto;
     /// <summary>Placement covers more than one cell (house templates): checks the footprint itself.</summary>
     public bool footprint;
+    /// <summary>A foundation: placed at a floor height (BuildMode raises it with the mouse wheel).</summary>
+    public bool foundation;
+    /// <summary>Hold the button and sweep to place a run of these (floors, walls).</summary>
+    public bool paint;
 
     public bool IsFuture => lockedFor != null;
     public bool IsUnlocked => lockedFor == null && (unlocked == null || BuildCatalog.UnlockAll || unlocked());
@@ -80,12 +84,17 @@ public static class BuildCatalog
 
         Piece(PieceKind.Cot, Home, "Sleep here three nights anywhere (better than a sleeping bag). Fixed once placed; take it down for a little fiber back."),
         Piece(PieceKind.Bed, Home, "Sleep fully and wake well rested. Only works inside a finished house. Kindled Glimmers love it too.",
-            (g, c) => Houses.RoomOf(c) != null ? null : "A bed must go inside a finished house (walls all round, a door)."),
+            (g, c) => Houses.RoomOf(c) != null ? null : "A bed must go inside a finished house (foundation floor, walls all round, a door)."),
 
         // ---- House: piece by piece, or a template
-        Piece(PieceKind.EarthWall, House, "One cell of packed earth wall. Close a room in on every side (with a door) to make a house."),
-        Piece(PieceKind.StoneWall, House, "One cell of stone wall: the same, in Stone."),
-        Piece(PieceKind.Door, House, "An open doorway. A house needs at least one."),
+        new Blueprint { name = "Foundation", category = House, foundation = true, paint = true, cost = Foundation.Cost,
+            what = "One cell of level floor to build on. Joined foundations share one height; each can bridge ground up to one step below it. Hold and sweep to lay a floor. Mouse wheel / Page Up raises a new floor one step.",
+            ghostColor = new Color(0.66f, 0.62f, 0.56f), ghostScale = new Vector3(1f, 0.1f, 1f),
+            rule = (g, c) => Foundation.Problem(g, c, Foundation.FloorFor(g, c, BuildMode.Raise)),
+            build = (g, c) => Foundation.Create(g, c, Foundation.FloorFor(g, c, BuildMode.Raise)) },
+        Piece(PieceKind.EarthWall, House, "One cell of packed earth wall, on a foundation. Close a room in on every side (with a door) to make a house.", OnFoundation, paint: true),
+        Piece(PieceKind.StoneWall, House, "One cell of stone wall, on a foundation: the same, in Stone.", OnFoundation, paint: true),
+        Piece(PieceKind.Door, House, "An open doorway, on a foundation. A house needs at least one.", OnFoundation),
         Template("Hut", 1, "A one-cell room: walls all round and a door facing you. Room for one bed. Change it piece by piece later."),
         Template("Cottage", 3, "A 3×3 room: walls all round and a door facing you. Room for beds and more. Change it piece by piece later."),
 
@@ -126,7 +135,10 @@ public static class BuildCatalog
         };
     }
 
-    static Blueprint Piece(PieceKind kind, string category, string what, System.Func<TerrainGrid, Vector2Int, string> rule = null)
+    static string OnFoundation(TerrainGrid g, Vector2Int c) =>
+        Foundation.At(c) != null ? null : "Walls and doors go on a foundation: lay one first (House tab).";
+
+    static Blueprint Piece(PieceKind kind, string category, string what, System.Func<TerrainGrid, Vector2Int, string> rule = null, bool paint = false)
     {
         Color color; Vector3 scale;
         switch (kind)
@@ -139,7 +151,7 @@ public static class BuildCatalog
         }
         return new Blueprint
         {
-            name = HomePiece.NameOf(kind), category = category, what = what, cost = HomePiece.CostOf(kind), rule = rule,
+            name = HomePiece.NameOf(kind), category = category, what = what, cost = HomePiece.CostOf(kind), rule = rule, paint = paint,
             build = (g, c) => HomePiece.Create(g, c, kind), ghostColor = color, ghostScale = scale,
         };
     }
@@ -148,11 +160,12 @@ public static class BuildCatalog
     {
         int ring = Houses.RingCells(inner);
         int walls = ring - 1;
-        // A template costs what its pieces cost
-        var cost = new[] { (Res.Soil, walls * 2 + 1), (Res.Fiber, 2) };
+        int cells = (inner + 2) * (inner + 2);
+        // A template costs what its pieces cost: foundations, walls, a door
+        var cost = new[] { (Res.Stone, cells), (Res.Soil, walls * 2 + 1), (Res.Fiber, 2) };
         return new Blueprint
         {
-            name = name, category = House, what = what, cost = cost, footprint = true,
+            name = name, category = House, what = what + " Lays its own foundation (level with the highest ground under it).", cost = cost, footprint = true,
             rule = (g, c) => Houses.TemplateProblem(g, c, inner),
             build = (g, c) =>
             {

@@ -160,8 +160,10 @@ public static class Codex
             "A Skilled water Glimmer worked out how to make water go where it's needed on its own. Build a sprinkler beside a channel and it keeps everything within 3.5 m watered.");
         Add("sleep", "How it works", "Sleep",
             "You and your Glimmers tire as the day goes on and with every tool you use. You'll see it: you slump and slow, Glimmers dim and droop. Nobody is ever too tired to act, but a worn-out friend works like a beginner (level 1) until it rests. Sleep to recover: a <b>sleeping bag</b> (one night, anywhere) restores a little, a <b>cot</b> (three nights) more, and a <b>bed in a house</b> all of it, and you wake well rested.");
+        Add("foundations", "How it works", "Foundations",
+            "A stable floor to build on. Joined foundations share one height, so a house's floor is always level. A foundation can bridge ground up to one step below it; where the ground is higher, or drops further, reshape it with Loam first. Walls, doors and beds stand on foundations.");
         Add("houses", "How it works", "Houses",
-            "Walls all round (north, south, east and west) and a door make a house: it gets a roof, and beds inside it work. Build it wall by wall, or place a Hut or Cottage template and change it afterwards. Kindled Glimmers love a house bed even more than a den.");
+            "A foundation floor, walls all round (north, south, east and west) and a door make a house: it gets a roof, and beds inside it work. Build it wall by wall, or place a Hut or Cottage template and change it afterwards. Kindled Glimmers love a house bed even more than a den.");
         Add("unknown-jobs", "How it works", "Jobs nobody can do",
             "Some work needs a kind of Glimmer you haven't met: a Wind Glimmer to turn a windmill, a Life Glimmer to grow a conveyor vine, a Lightning Glimmer to light the nights. Somewhere out there, they're waiting.");
         Add("mood", "How it works", "Rest and song",

@@ -28,17 +28,41 @@ Homes give the cozy half of the game somewhere to live. They:
 | **Sleeping** | Fade to "Zzz…". At night (or late evening) you sleep till dawn; by day it's a nap (a few hours). Restores you and your Glimmers. Autosaves after |
 | **Sleeping bag** | Crafted (build menu → Craft tab): 3 Fiber, into your pack. [Z] / D-pad down sleeps anywhere; used up. Restores 60% |
 | **Cot** | Home tab: 3 Fiber, 1 Soil. [E] to sleep; three nights, then it wears out. Restores 85%. Fixed where placed; take it down for 1 Fiber |
-| **Walls, doors** | House tab: Earth wall (2 Soil), Stone wall (2 Stone), Door (2 Fiber, 1 Soil): one cell each. Walls are 1.6 m, solid; a door is an open frame that lines itself up with its walls |
-| **Houses** | Floor cells closed in on all four sides by walls/doors, with at least one door, on real ground, no water, at most 40 cells. A closed room gets a thatched **roof** (hidden while you're inside). First house: toast + Codex |
-| **Templates** | Hut (1×1 floor, 3×3 footprint) and Cottage (3×3 floor, 5×5 footprint): a ring of earth walls with the door on the side facing you. Cost = its pieces. Placed by footprint; then edit wall by wall |
+| **Foundations** | House tab: 1 Stone a cell. A level floor to build on (rules below). Hold the button and sweep to lay a run; walls sweep too. Loam can't dig or heap under one. [X] in build mode takes one up (1 Stone back) once nothing stands on it |
+| **Walls, doors** | House tab: Earth wall (2 Soil), Stone wall (2 Stone), Door (2 Fiber, 1 Soil): one cell each, **on a foundation**. Walls are 1.6 m, solid; a door is an open frame that lines itself up with its walls |
+| **Houses** | Floor cells closed in on all four sides by walls/doors, with at least one door, **every floor cell a foundation at one height**, at most 40 cells. A closed space that isn't a house yet says why ("Almost a house: the floor needs a foundation under every cell"). A closed room gets a thatched **roof** (hidden while you're inside). First house: toast + Codex |
+| **Templates** | Hut (1×1 floor, 3×3 footprint) and Cottage (3×3 floor, 5×5 footprint): a foundation under the whole footprint (level with its highest ground), a ring of earth walls, the door on the side facing you. Cost = its pieces (Hut: 9 Stone, 15 Soil, 2 Fiber). The footprint must follow the foundation rules. Placed by footprint; then edit wall by wall |
 | **Bed** | Home tab: 4 Fiber, 2 Soil; can only be placed inside a house (and only works while the house is closed). [E] restores fully and you wake **well rested** (you tire 30% slower until you drop below half). Kindled workers sleep in house beds too: faster than a den (1/16 vs 1/25 per second), and they prefer them |
 | **Taking down** | In build mode, [X] on a wall, door, cot or bed removes it for about half its cost (a cot: 1 Fiber) |
-| **Mouse aim** | While the mouse moves (and 4 s after), the cell under it within 3.2 m is the target for tools, [E]/[X] and placing; otherwise the cell in front of you. **Left-click** acts on it (interact with what's there, or use your tool; places while building), **right-click** is the second action (X). A click out of reach says "Too far away" |
+| **Mouse aim** | Aims at what you see: a raised floor or a wall under the mouse is the target, not the ground beneath it. While the mouse moves (and 4 s after), the cell under it within 3.2 m is the target for tools, [E]/[X] and placing; otherwise the cell in front of you. **Left-click** acts on it (interact with what's there, or use your tool; places while building), **right-click** is the second action (X). A click out of reach says "Too far away" |
 | **Building Sandbox** | `Scenes/Building_Sandbox` (Mono Myth → Scenes → Building Sandbox): a big flat plot with a pond, a hill and a stone pit. Everything is free and unlocked, Glimmers are max level, Wonder never runs out (kindle at the hearth), no tiredness, 5-minute days |
-| **Quest** | *A Place to Sleep* (Journal): sleeping bag → sleep → cot → house → bed → sleep in it |
-| **Saved** | Your and your Glimmers' energy, well rested, every house piece (cot nights left), nights slept counters |
+| **Quest** | *A Place to Sleep* (Journal): sleeping bag → sleep → cot → foundation → house → bed → sleep in it |
+| **Saved** | Your and your Glimmers' energy, well rested, every foundation (and its floor height), every house piece (cot nights left), nights slept counters |
 
 Not yet: tiredness in the slice (it's off outside the sandbox until there are places to sleep there), the player choosing *when* morning comes, furniture beyond beds, room types, Drifters moving in, upkeep.
+
+## Foundations: building on uneven ground
+
+The land is a grid of levels (0.5 m steps), and Loam reshapes it. Buildings need something steadier. The rules:
+
+| Rule | Why |
+|---|---|
+| **A foundation is one cell of level floor** at a floor height (a terrain level) | Everything built stands on something flat and predictable |
+| **Joined foundations share one height.** A new one next to a floor takes that floor's height | A house's floor is always level, without you doing anything |
+| **It can bridge ground up to one step below it** (a plinth fills the gap) | Gentle slopes are fine; the floor stays walkable (a step up is under 0.6 m) |
+| **It can't go where the ground is higher than the floor, or more than one step lower** | That's where Loam comes in: dig the bump down or heap the hollow up |
+| **A first foundation sits at the ground's level; the mouse wheel / Page Up raises it one step** | A raised floor on purpose (a porch, a house on a terrace) |
+| **Walls, doors and beds need a foundation; a house's floor must be foundation, one height** | "Is it a house?" has a simple, visible answer |
+| **Workshops, chests, dens, cots, water stations can stand on bare ground or a foundation** | Not everything needs a house; things on a foundation sit on top of it |
+| **Loam can't dig or heap under a foundation** | What you've built doesn't get undermined by accident |
+
+### Loam: Smooth (planned)
+A Loam tool (a level-up unlock) that **levels an area to one height**: aim at a cell, and the cells around it (3×3, later 5×5) dig down or heap up to match it, spending or giving earth for the difference. One action turns a bumpy patch into a building site; it's the natural partner to foundations. Variants worth trying: *Smooth to the highest* (never digs) and *Smooth to the lowest* (never heaps); a drag-to-select rectangle.
+
+### Later
+- **Stilts and piers** (deeper gaps, over water), maybe a Water or Wind Glimmer job.
+- **Steps / stairs** between floors at different heights, and a second storey.
+- **Foundation materials:** Stone now; Warmstone floors keep a house warm.
 
 ## Options for what's next
 

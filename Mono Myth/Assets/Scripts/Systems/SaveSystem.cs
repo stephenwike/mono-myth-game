@@ -244,6 +244,8 @@ public class SaveSystem : MonoBehaviour
         }
         d.factoryStats = FactoryStats.Capture();
 
+        foreach (var f in Foundation.All)
+            if (f != null) d.foundations.Add(new FoundationState { pos = f.transform.position, floor = f.Floor });
         foreach (var piece in HomePiece.All)
             if (piece != null) d.pieces.Add(new PieceState { kind = (int)piece.Kind, pos = piece.transform.position, uses = piece.UsesLeft });
         var tired = Tiredness.Instance;
@@ -421,6 +423,12 @@ public class SaveSystem : MonoBehaviour
         if (grid == null || d.pieces == null) return;
 
         Houses.Quiet = true;
+        if (d.foundations != null)
+            foreach (var fs in d.foundations)
+            {
+                var cell = grid.WorldToCell(fs.pos);
+                if (Foundation.At(cell) == null) Foundation.Create(grid, cell, fs.floor);
+            }
         foreach (var ps in d.pieces)
         {
             var cell = grid.WorldToCell(ps.pos);

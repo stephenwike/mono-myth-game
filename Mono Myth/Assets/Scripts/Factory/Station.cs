@@ -130,7 +130,7 @@ public abstract class Station : Interactable
     /// <summary>Make a station body standing on a grid cell.</summary>
     protected static GameObject Body(TerrainGrid grid, Vector2Int cell, PrimitiveType type, string name, Vector3 scale, Color color)
     {
-        var top = grid.CellTop(cell);
+        var top = Foundation.Surface(grid, cell);
         var go = Shapes.Make(type, name, top + Vector3.up * scale.y * (type == PrimitiveType.Cylinder ? 1f : 0.5f), scale, color);
         return go;
     }

@@ -42,6 +42,8 @@ public class BuildMode : MonoBehaviour
     /// <summary>Build mode used Esc (or will): the Mythbook shouldn't open on it this frame.</summary>
     public static bool ClaimsEscape => instanceActive || escFrame == Time.frameCount;
     public static string Line { get; private set; } = "";
+    /// <summary>Placing a new foundation: how many steps above the ground (0 or 1).</summary>
+    public static int Raise { get; private set; }
     /// <summary>Has the player looked at a job nobody can do yet? (quest step)</summary>
     public static bool SawLockedJob { get; private set; }
 
@@ -55,13 +57,14 @@ public class BuildMode : MonoBehaviour
     readonly List<Blueprint> recent = new List<Blueprint>();
     float navCooldown;
     Vector2 lastMouse;
+    Vector2Int lastPainted = new Vector2Int(int.MinValue, int.MinValue);
 
     SimpleIslandController player;
     GameObject ghost;
     Renderer ghostRenderer;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { Line = ""; SawLockedJob = false; MenuOpen = false; instanceActive = false; escFrame = -1; }
+    static void ResetStatics() { Line = ""; SawLockedJob = false; MenuOpen = false; instanceActive = false; escFrame = -1; Raise = 0; }
 
     void Awake()
     {
@@ -238,27 +241,58 @@ public class BuildMode : MonoBehaviour
 
         var bp = current;
         var cell = player.TargetCell(grid);
+        var mouse = Mouse.current;
+
+        // A new floor can start one step up (mouse wheel / Page Up / Page Down)
+        if (bp.foundation)
+        {
+            float wheel = mouse != null ? mouse.scroll.ReadValue().y : 0f;
+            if (wheel > 0.1f || Pressed(kb?.pageUpKey)) Raise = 1;
+            if (wheel < -0.1f || Pressed(kb?.pageDownKey)) Raise = 0;
+        }
+
         bool ok = CanPlace(grid, cell, bp, out string problem);
 
-        var top = grid.CellTop(cell);
+        Vector3 top;
+        if (bp.foundation)
+        {
+            top = grid.CellTop(cell);
+            top.y = Foundation.FloorFor(grid, cell, Raise) * TerrainGrid.LevelHeight + Foundation.Thickness - bp.ghostScale.y;
+        }
+        else top = Foundation.Surface(grid, cell);
         ghost.transform.localScale = bp.ghostScale;
         ghost.transform.position = top + Vector3.up * (bp.ghostScale.y * 0.5f + 0.02f + Mathf.Sin(Time.time * 4f) * 0.03f);
         ghostRenderer.material.color = ok ? Color.Lerp(bp.ghostColor, Color.white, 0.35f) : new Color(0.85f, 0.3f, 0.3f);
         ShowGhost(true);
 
         string recentText = recent.Count > 1 ? "   1–" + recent.Count + " recent" : "";
-        Line = $"Placing <b>{bp.name}</b> ({CostText(bp)})" + (ok ? "   [F] place" : $"   <color=#FF9A8A>{problem}</color>") + $"   [Tab] menu{recentText} · [X] take down · [B] done";
+        string floorText = bp.foundation ? $"   floor height {Foundation.FloorFor(grid, cell, Raise)}" + (Foundation.At(cell) == null && Raise > 0 ? " (raised)" : "") + " · wheel / PgUp raise" : "";
+        string paintText = bp.paint ? " (hold to sweep)" : "";
+        Line = $"Placing <b>{bp.name}</b> ({CostText(bp)})" + (ok ? $"   [F] place{paintText}" : $"   <color=#FF9A8A>{problem}</color>") + floorText + $"   [Tab] menu{recentText} · [X] take down · [B] done";
 
-        var mouse = Mouse.current;
         bool click = mouse != null && mouse.leftButton.wasPressedThisFrame && player.AimingWithMouse;
-        if (Pressed(kb?.fKey) || (pad != null && pad.buttonWest.wasPressedThisFrame) || click)
+        bool pressed = Pressed(kb?.fKey) || (pad != null && pad.buttonWest.wasPressedThisFrame) || click;
+        // Sweeping: holding the button over new cells keeps placing (floors, walls); failures stay quiet
+        bool held = bp.paint && ((kb != null && kb.fKey.isPressed) || (pad != null && pad.buttonWest.isPressed)
+                                 || (mouse != null && mouse.leftButton.isPressed && player.AimingWithMouse));
+        if (pressed) lastPainted = new Vector2Int(int.MinValue, int.MinValue);
+        bool sweep = !pressed && held && cell != lastPainted;
+        if (!pressed && !sweep) return;
+        if (!ok)
         {
-            if (!ok) { WonderHud.Toast(problem, 2f); return; }
-            foreach (var (res, count) in bp.cost) Inventory.Instance?.TrySpend(res, count);
-            var built = bp.build(grid, cell);
-            StartCoroutine(Fx.PopIn(built.transform, 0.35f));
-            player.StepOutOf(built);
-            Fx.Burst(top + Vector3.up * 0.5f, bp.ghostColor, 30);
+            if (pressed) WonderHud.Toast(problem, 2f);
+            if (sweep) lastPainted = cell;
+            return;
+        }
+        lastPainted = cell;
+        foreach (var (res, count) in bp.cost) Inventory.Instance?.TrySpend(res, count);
+        var built = bp.build(grid, cell);
+        StartCoroutine(Fx.PopIn(built.transform, sweep ? 0.15f : 0.35f));
+        player.StepOutOf(built);
+        Fx.Burst(top + Vector3.up * 0.5f, bp.ghostColor, sweep ? 8 : 30);
+        if (sweep) Fx.Chime(0.04f, 0.15f, 523.25f);
+        else
+        {
             Fx.Chime(0.08f, 0.4f, 392f, 523.25f, 659.25f);
             WonderHud.Toast($"Built a {bp.name}.", 2f);
         }
@@ -412,7 +446,8 @@ public class BuildMode : MonoBehaviour
             if (!grid.Claimed(cell)) { problem = "Outside your domain."; return false; }
             if (grid.HasWater(cell)) { problem = "Can't build in water."; return false; }
             if (HomePiece.At(cell) != null) { problem = "Something's already built there."; return false; }
-            if (grid.IsBlocked(cell, out string blocked)) { problem = blocked; return false; }
+            // Building on top of a foundation is fine; a foundation itself needs the cell clear
+            if (grid.IsBlocked(cell, out string blocked, ignoreFoundations: !bp.foundation)) { problem = blocked; return false; }
         }
         if (bp.rule != null && (problem = bp.rule(grid, cell)) != null) return false;
         foreach (var (res, count) in bp.cost)

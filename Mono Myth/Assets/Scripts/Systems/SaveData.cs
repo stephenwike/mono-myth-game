@@ -39,6 +39,7 @@ public class SaveData
     public List<PlotState> plots = new List<PlotState>();
     public List<Vector3> dens = new List<Vector3>();
     public List<PieceState> pieces = new List<PieceState>();
+    public List<FoundationState> foundations = new List<FoundationState>();
 
     public bool hasEnergy;               // saves from before tiredness don't have it
     public float playerEnergy;
@@ -93,6 +94,13 @@ public class StationState
     public string recipe;                 // Workshop: which recipe; WateringPost: which water kind
     public List<ResCount> inputs = new List<ResCount>();
     public List<ResCount> outputs = new List<ResCount>();
+}
+
+[Serializable]
+public class FoundationState
+{
+    public Vector3 pos;
+    public int floor;
 }
 
 [Serializable]

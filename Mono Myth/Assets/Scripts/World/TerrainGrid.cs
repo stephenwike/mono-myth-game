@@ -242,7 +242,10 @@ public class TerrainGrid : MonoBehaviour
     /// blocks: you can stand on what you're shaping (the controller lifts you onto new ground,
     /// and pushes you out of anything built on you).
     /// </summary>
-    public bool IsBlocked(Vector2Int c, out string reason)
+    public bool IsBlocked(Vector2Int c, out string reason) => IsBlocked(c, out reason, ignoreFoundations: false);
+
+    /// <summary>Same, optionally not counting foundations (building on top of one is fine).</summary>
+    public bool IsBlocked(Vector2Int c, out string reason, bool ignoreFoundations)
     {
         reason = null;
         if (!InBounds(c)) return false;
@@ -252,6 +255,7 @@ public class TerrainGrid : MonoBehaviour
         foreach (var col in Physics.OverlapBox(center, new Vector3(0.42f, 0.98f, 0.42f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
         {
             if (col == meshCollider || col.CompareTag("Player")) continue;
+            if (ignoreFoundations && col.GetComponent<Foundation>() != null) continue;
             reason = $"The {col.name} is in the way.";
             return true;
         }

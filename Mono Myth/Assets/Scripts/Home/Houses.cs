@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Finds houses (docs/HOMES.md). A house is a room: floor cells closed in on every side
-/// (north, south, east, west) by walls or doors, with at least one door, all on real ground,
-/// and no bigger than MaxRoomCells. When a room closes, it gets a roof (hidden while you're
+/// (north, south, east, west) by walls or doors, with at least one door, every floor cell a
+/// foundation at one floor height, and no bigger than MaxRoomCells. When a room closes, it gets a roof (hidden while you're
 /// inside, so you can see in). Beds only work inside a room.
 ///
 /// Templates (a Hut, a Cottage) are just a batch of the same pieces, so a house built from a
@@ -25,6 +25,8 @@ public static class Houses
     static int knownRooms;
     /// <summary>Set while loading a save: rebuilt houses don't announce themselves.</summary>
     public static bool Quiet;
+    /// <summary>A closed-in space that isn't a house yet, and why (for prompts). Null if none.</summary>
+    public static string AlmostProblem { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { Rooms.Clear(); dirty = false; knownRooms = 0; }
@@ -84,6 +86,7 @@ public static class Houses
         }
 
         var seen = new HashSet<Vector2Int>();
+        string almost = null;
         foreach (var door in doors)
         {
             // Line the frame up with its walls
@@ -95,7 +98,10 @@ public static class Houses
                 var start = door.Cell + d;
                 if (structure.Contains(start) || seen.Contains(start)) continue;
                 var cells = Flood(grid, start, structure, seen);
-                if (cells != null) Rooms.Add(new Room { cells = cells });
+                if (cells == null) continue;
+                string floor = FloorProblem(cells);
+                if (floor == null) Rooms.Add(new Room { cells = cells });
+                else almost = floor;
             }
         }
 
@@ -107,6 +113,23 @@ public static class Houses
             Fx.Chime(0.1f, 0.5f, 392f, 523.25f, 659.25f, 783.99f);
         }
         knownRooms = Rooms.Count;
+
+        if (almost != null && almost != AlmostProblem && !Quiet) WonderHud.Toast($"Almost a house: {almost}", 3.5f);
+        AlmostProblem = almost;
+    }
+
+    /// <summary>Every floor cell needs a foundation, all at one height. Null if the floor is good.</summary>
+    static string FloorProblem(HashSet<Vector2Int> cells)
+    {
+        int floor = int.MinValue;
+        foreach (var c in cells)
+        {
+            var f = Foundation.At(c);
+            if (f == null) return "the floor needs a foundation under every cell.";
+            if (floor == int.MinValue) floor = f.Floor;
+            else if (f.Floor != floor) return "the floor isn't level (its foundations are at different heights).";
+        }
+        return null;
     }
 
     /// <summary>Flood the floor from `start`. Null if it leaks (open side, edge of the land, too big).</summary>
@@ -139,7 +162,7 @@ public static class Houses
     {
         var roof = new GameObject("Roof");
         float y = float.MinValue;
-        foreach (var c in r.cells) y = Mathf.Max(y, grid.CellTop(c).y);
+        foreach (var c in r.cells) y = Mathf.Max(y, Foundation.Surface(grid, c).y);
         y += HomePiece.WallHeight + 0.06f;
 
         // Cover the floor and the walls around it
@@ -179,12 +202,17 @@ public static class Houses
     // ------------------------------------------------------------ templates
 
     /// <summary>
-    /// Wall a square room of `inner`×`inner` floor cells around `center`, with a door on the side
-    /// facing `toward`. Returns the door. The footprint must already be checked (TemplateProblem).
+    /// A square room of `inner`×`inner` floor cells around `center`: a foundation under the
+    /// whole footprint (at the highest ground's level), walls round it, a door on the side facing
+    /// `toward`. Returns the door. The footprint must already be checked (TemplateProblem).
     /// </summary>
     public static HomePiece BuildTemplate(TerrainGrid grid, Vector2Int center, int inner, Vector3 toward)
     {
         int r = inner / 2 + 1; // ring distance from the center
+        int floor = TemplateFloor(grid, center, inner);
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++)
+                Foundation.Create(grid, center + new Vector2Int(dx, dz), floor);
         Vector3 to = toward - grid.CellCenter(center);
         Vector2Int doorCell = Mathf.Abs(to.x) > Mathf.Abs(to.z)
             ? center + new Vector2Int(to.x > 0 ? r : -r, 0)
@@ -204,18 +232,31 @@ public static class Houses
         return door;
     }
 
-    /// <summary>Why a template can't go here (null if it can).</summary>
+    /// <summary>A template's floor height: the highest ground under its footprint.</summary>
+    public static int TemplateFloor(TerrainGrid grid, Vector2Int center, int inner)
+    {
+        int r = inner / 2 + 1, floor = int.MinValue;
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++)
+            {
+                var c = center + new Vector2Int(dx, dz);
+                if (grid.Exists(c)) floor = Mathf.Max(floor, grid.LevelOf(c));
+            }
+        return floor;
+    }
+
+    /// <summary>Why a template can't go here (null if it can). Same ground rules as foundations.</summary>
     public static string TemplateProblem(TerrainGrid grid, Vector2Int center, int inner)
     {
         int r = inner / 2 + 1;
+        int floor = TemplateFloor(grid, center, inner);
         for (int dx = -r; dx <= r; dx++)
             for (int dz = -r; dz <= r; dz++)
             {
                 var c = center + new Vector2Int(dx, dz);
                 if (!grid.Exists(c)) return "Not enough ground: the whole footprint needs land.";
-                if (!grid.Claimed(c)) return "Part of it is outside your domain.";
-                if (grid.HasWater(c)) return "There's water in the way.";
-                if (HomePiece.At(c) != null) return "Something's already built there.";
+                string p = Foundation.Problem(grid, c, floor);
+                if (p != null) return p.StartsWith("The ground drops") ? "The ground is too uneven here (more than one step): level it with Loam first." : p;
                 if (grid.IsBlocked(c, out string why)) return why;
             }
         return null;

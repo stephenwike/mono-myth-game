@@ -69,7 +69,7 @@ public class HomePiece : Interactable, IBed
 
     public static HomePiece Create(TerrainGrid grid, Vector2Int cell, PieceKind kind)
     {
-        var top = grid.CellTop(cell);
+        var top = Foundation.Surface(grid, cell);
         GameObject go;
         switch (kind)
         {

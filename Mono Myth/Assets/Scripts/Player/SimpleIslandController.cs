@@ -340,7 +340,8 @@ public class SimpleIslandController : MonoBehaviour
         var cam = cameraTransform != null ? cameraTransform.GetComponent<Camera>() : Camera.main;
         if (cam == null) return false;
         var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
-        if (!grid.RaycastCell(ray, out cell, out _))
+        if (RaycastBuilt(ray, grid, out var builtCell)) cell = builtCell;
+        else if (!grid.RaycastCell(ray, out cell, out _))
         {
             // Over the Hush (no land yet): aim on the plane at your feet, so Outcrop still works
             var plane = new Plane(Vector3.up, transform.position);
@@ -349,6 +350,26 @@ public class SimpleIslandController : MonoBehaviour
         }
         Vector3 c = grid.CellCenter(cell);
         return Combatant.FlatDistance(c, transform.position) <= mouseReach;
+    }
+
+    /// <summary>
+    /// Did the mouse ray hit something built (a foundation, a wall) before the ground? Then aim
+    /// at that cell: on a raised floor, the cell you see is the one you mean.
+    /// </summary>
+    bool RaycastBuilt(Ray ray, TerrainGrid grid, out Vector2Int cell)
+    {
+        cell = default;
+        float best = float.MaxValue;
+        bool found = false;
+        foreach (var hit in Physics.RaycastAll(ray, 500f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.distance >= best || hit.collider.CompareTag("Player")) continue;
+            best = hit.distance;
+            bool built = hit.collider.GetComponent<Foundation>() != null || hit.collider.GetComponent<HomePiece>() != null;
+            found = built;
+            if (built) cell = grid.WorldToCell(hit.point - hit.normal * 0.05f);
+        }
+        return found;
     }
 
     /// <summary>The nearest cell in front of the player that isn't the one they stand on.</summary>

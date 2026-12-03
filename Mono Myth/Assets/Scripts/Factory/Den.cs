@@ -19,7 +19,7 @@ public class Den : Interactable, IBed
 
     public static Den Create(TerrainGrid grid, Vector2Int cell)
     {
-        var top = grid.CellTop(cell);
+        var top = Foundation.Surface(grid, cell);
         var go = Shapes.Make(PrimitiveType.Sphere, "Den", top + Vector3.up * 0.25f, new Vector3(1.0f, 0.7f, 1.0f), new Color(0.45f, 0.36f, 0.25f));
         var door = Shapes.Make(PrimitiveType.Sphere, "Door", top + new Vector3(0f, 0.2f, -0.42f), new Vector3(0.35f, 0.35f, 0.2f), new Color(0.12f, 0.08f, 0.05f), collider: false);
         door.transform.SetParent(go.transform, true);
